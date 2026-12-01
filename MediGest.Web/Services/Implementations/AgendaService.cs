@@ -122,9 +122,9 @@ public class AgendaService : IAgendaService
                 "No existe un profesional activo asociado al usuario.");
         }
 
-        var appointments = await _appointmentService.GetByProfessionalAsync(
-            professional.Id,
-            date);
+        var appointments = await _appointmentService.GetReadyForDoctorAsync(
+           professional.Id,
+           date);
 
         var slots = await _availabilityService.GetAvailableTimeSlotsAsync(
             professional.Id,

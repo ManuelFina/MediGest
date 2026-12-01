@@ -27,15 +27,20 @@ public class AppointmentFormViewModel
     [Display(Name = "Horario disponible")]
     public TimeOnly StartTime { get; set; }
 
-    [Required(ErrorMessage = "El estado del turno es obligatorio.")]
-    [EnumDataType(typeof(AppointmentStatus),
-        ErrorMessage = "Seleccione un estado válido.")]
-    [Display(Name = "Estado inicial")]
-    public AppointmentStatus Status { get; set; } = AppointmentStatus.Pending;
+    public AppointmentStatus Status { get; set; } =
+        AppointmentStatus.Pending;
 
-    [StringLength(500, ErrorMessage = "Las observaciones no pueden superar los 500 caracteres.")]
+    [StringLength(
+        500,
+        ErrorMessage = "Las observaciones no pueden superar los 500 caracteres.")]
     [Display(Name = "Observaciones")]
     public string? Notes { get; set; }
+
+    [StringLength(
+        100,
+        ErrorMessage = "El número de autorización no puede superar los 100 caracteres.")]
+    [Display(Name = "Número de autorización")]
+    public string? AuthorizationNumber { get; set; }
 
     public IEnumerable<SelectListItem> AvailablePatients { get; set; }
         = new List<SelectListItem>();

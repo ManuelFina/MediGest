@@ -76,6 +76,38 @@ public class AppointmentService : IAppointmentService
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<Appointment>> GetReadyForDoctorAsync(
+    int professionalId,
+    DateOnly? date = null)
+    {
+        var query = _context.Appointments
+            .AsNoTracking()
+            .Include(a => a.Patient)
+            .Include(a => a.Professional)
+                .ThenInclude(p => p.ApplicationUser)
+            .Where(a =>
+                a.ProfessionalId == professionalId &&
+                a.Status == AppointmentStatus.Waiting &&
+                _context.InvoiceDetails.Any(detail =>
+                    detail.AppointmentId == a.Id &&
+                    (
+                        detail.PatientAmount == 0m ||
+                        _context.Invoices.Any(invoice =>
+                            invoice.Id == detail.InvoiceId &&
+                            invoice.Status == InvoiceStatus.Paid)
+                    )));
+
+        if (date.HasValue)
+        {
+            query = query.Where(a =>
+                a.AppointmentDate == date.Value);
+        }
+
+        return await query
+            .OrderBy(a => a.AppointmentDate)
+            .ThenBy(a => a.StartTime)
+            .ToListAsync();
+    }
     public async Task<IEnumerable<Appointment>> GetByPatientAsync(int patientId)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -109,13 +141,43 @@ public class AppointmentService : IAppointmentService
         Appointment appointment,
         string changedByUserId)
     {
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
+        var createdAppointment = await CreateWithinTransactionAsync(
+            appointment,
+            changedByUserId);
+
+        await transaction.CommitAsync();
+
+        return createdAppointment;
+    }
+
+    // Utilizado por AppointmentBookingService.
+    // No abre ni confirma una transacción propia.
+    public async Task<Appointment> CreateWithinTransactionAsync(
+        Appointment appointment,
+        string changedByUserId)
+    {
+        if (_context.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException(
+                "La creación del turno requiere una transacción activa.");
+        }
+
+        if (appointment is null)
+        {
+            throw new BusinessException(
+                "Los datos del turno son obligatorios.");
+        }
+
         ValidateUserId(changedByUserId);
         ValidateAppointmentDate(appointment.AppointmentDate);
         ValidateAppointmentTime(
             appointment.AppointmentDate,
             appointment.StartTime);
 
-        // Todo turno nuevo comienza pendiente de pago.
         appointment.Status = AppointmentStatus.Pending;
 
         if (!appointment.MedicalServiceId.HasValue)
@@ -123,10 +185,6 @@ public class AppointmentService : IAppointmentService
             throw new BusinessException(
                 "Debe seleccionar una prestación médica.");
         }
-
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable);
 
         var patient = await _context.Patients
             .FirstOrDefaultAsync(p =>
@@ -161,8 +219,6 @@ public class AppointmentService : IAppointmentService
                 "La prestación médica no existe o se encuentra inactiva.");
         }
 
-        // Validar que la prestación corresponda
-        // a la especialidad del profesional.
         if (medicalService.SpecialtyId != professional.SpecialtyId)
         {
             throw new BusinessException(
@@ -212,7 +268,6 @@ public class AppointmentService : IAppointmentService
         _context.Appointments.Add(appointment);
 
         await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
 
         return appointment;
     }
@@ -318,7 +373,6 @@ public class AppointmentService : IAppointmentService
                 "El profesional no tiene una agenda activa para esa fecha.");
         }
 
-        // Excluimos únicamente el turno que estamos reprogramando.
         var availableSlots =
             await _availabilityService.GetAvailableSlotsAsync(
                 appointment.ProfessionalId,
@@ -365,15 +419,55 @@ public class AppointmentService : IAppointmentService
 
     public async Task CompleteAsync(int id, string changedByUserId)
     {
-        await ChangeStatusAsync(
-            id,
-            AppointmentStatus.Completed,
-            "Atención médica completada.",
-            changedByUserId,
-            false,
-            AppointmentStatus.Waiting);
-    }
+        ValidateUserId(changedByUserId);
 
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
+        var appointment = await _context.Appointments
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (appointment is null)
+        {
+            throw new BusinessException("El turno no existe.");
+        }
+
+        if (appointment.Status != AppointmentStatus.Waiting)
+        {
+            throw new BusinessException(
+                "Solo se pueden completar turnos cuyos pacientes se encuentren en espera.");
+        }
+
+        var paymentIsResolved = await _context.InvoiceDetails
+            .AnyAsync(detail =>
+                detail.AppointmentId == id &&
+                (
+                    detail.PatientAmount == 0m ||
+                    _context.Invoices.Any(invoice =>
+                        invoice.Id == detail.InvoiceId &&
+                        invoice.Status == InvoiceStatus.Paid)
+                ));
+
+        if (!paymentIsResolved)
+        {
+            throw new BusinessException(
+                "No se puede completar la atención porque el pago todavía está pendiente.");
+        }
+
+        appointment.Status = AppointmentStatus.Completed;
+        appointment.UpdatedAt = DateTime.UtcNow;
+
+        appointment.History.Add(new AppointmentHistory
+        {
+            Description = "Atención médica completada.",
+            ChangedAt = DateTime.UtcNow,
+            ChangedByUserId = changedByUserId
+        });
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
     public async Task MarkAsNoShowAsync(int id, string changedByUserId)
     {
         await ChangeStatusAsync(

@@ -16,6 +16,7 @@
 
     <div class="card shadow-sm">
         <div class="card-body">
+
             <form asp-action="Create" method="post">
 
                 <div asp-validation-summary="ModelOnly"
@@ -99,24 +100,6 @@
                         </small>
                     </div>
 
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Status" class="form-label">
-                            Estado inicial
-                        </label>
-
-                        <select asp-for="Status" class="form-select">
-                            <option value="1">Pendiente</option>
-                            <option value="2">Confirmado</option>
-                        </select>
-
-                        <span asp-validation-for="Status"
-                              class="text-danger"></span>
-
-                        <small class="text-muted">
-                            Esta opción se ajustará al integrar el cobro.
-                        </small>
-                    </div>
-
                     <div class="col-12 mb-3">
                         <label asp-for="Notes" class="form-label"></label>
 
@@ -131,7 +114,10 @@
                 </div>
 
                 <!-- Resumen económico -->
-                <div class="card border mb-4" id="priceSummary" hidden>
+                <div class="card border mb-4"
+                     id="priceSummary"
+                     hidden>
+
                     <div class="card-header bg-light">
                         <h5 class="mb-0">Resumen de la prestación</h5>
                     </div>
@@ -162,29 +148,71 @@
 
                         <div class="d-flex justify-content-between mb-2">
                             <span>Cobertura</span>
-                            <strong class="text-success" id="coverageAmount">
+                            <strong class="text-success"
+                                    id="coverageAmount">
                                 $ 0,00
                             </strong>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center">
                             <strong>Importe a cargo del paciente</strong>
-                            <strong class="fs-4 text-primary" id="patientAmount">
+                            <strong class="fs-4 text-primary"
+                                    id="patientAmount">
                                 $ 0,00
                             </strong>
                         </div>
 
+                        <!-- Autorización -->
                         <div class="alert alert-warning mt-3 mb-0"
                              id="authorizationWarning"
                              hidden>
-                            <i class="bi bi-exclamation-triangle"></i>
-                            Esta prestación requiere autorización de la obra social.
+
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="bi bi-exclamation-triangle"></i>
+
+                                <div>
+                                    <strong>Autorización requerida</strong>
+                                    <p class="mb-0">
+                                        Esta prestación requiere autorización
+                                        de la obra social. Ingresá el número
+                                        antes de continuar.
+                                    </p>
+                                </div>
+                            </div>
+
                         </div>
 
                     </div>
                 </div>
 
-                <div class="alert alert-info" id="priceMessage" hidden></div>
+                <!-- Número de autorización -->
+                <div class="mb-4"
+                     id="authorizationContainer"
+                     hidden>
+
+                    <label asp-for="AuthorizationNumber"
+                           class="form-label"></label>
+
+                    <input asp-for="AuthorizationNumber"
+                           class="form-control"
+                           id="authorizationNumber"
+                           placeholder="Ingresar número de autorización"
+                           autocomplete="off" />
+
+                    <span asp-validation-for="AuthorizationNumber"
+                          class="text-danger"></span>
+
+                    <small class="text-muted">
+                        Este dato es obligatorio para las prestaciones
+                        que requieren autorización.
+                    </small>
+
+                </div>
+
+                <div class="alert alert-info"
+                     id="priceMessage"
+                     hidden>
+                </div>
 
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-primary">
@@ -238,7 +266,14 @@
             const authorizationWarning =
                 document.getElementById("authorizationWarning");
 
-            const initialStartTime = '@Model.StartTime.ToString("HH:mm")';
+            const authorizationContainer =
+                document.getElementById("authorizationContainer");
+
+            const authorizationNumber =
+                document.getElementById("authorizationNumber");
+
+            const initialStartTime =
+                '@Model.StartTime.ToString("HH:mm")';
 
             const calculatePriceUrl =
                 '@Url.Action("CalculatePrice", "Appointments", new { area = "Reception" })';
@@ -263,7 +298,12 @@
             function clearPriceSummary() {
                 priceSummary.hidden = true;
                 priceMessage.hidden = true;
+
                 authorizationWarning.hidden = true;
+                authorizationContainer.hidden = true;
+
+                authorizationNumber.required = false;
+                authorizationNumber.value = "";
             }
 
             function resetMedicalServices(message) {
@@ -275,6 +315,19 @@
                 medicalServiceMessage.textContent = message;
 
                 clearPriceSummary();
+            }
+
+            function updateAuthorizationField(requiresAuthorization) {
+
+                authorizationWarning.hidden = !requiresAuthorization;
+
+                authorizationContainer.hidden = !requiresAuthorization;
+
+                authorizationNumber.required = requiresAuthorization;
+
+                if (!requiresAuthorization) {
+                    authorizationNumber.value = "";
+                }
             }
 
             async function loadMedicalServices() {
@@ -401,8 +454,9 @@
                     document.getElementById("patientAmount").textContent =
                         formatCurrency(data.patientAmount);
 
-                    authorizationWarning.hidden =
-                        !data.requiresAuthorization;
+                    updateAuthorizationField(
+                        data.requiresAuthorization
+                    );
 
                     priceMessage.hidden = true;
                     priceSummary.hidden = false;
@@ -415,6 +469,7 @@
 
                     priceSummary.hidden = true;
                     priceMessage.hidden = false;
+
                     priceMessage.textContent =
                         "No se pudo calcular el importe. Intentá nuevamente.";
                 }
@@ -521,11 +576,6 @@
             // Carga inicial.
             if (professionalSelect.value) {
                 loadAvailableSlots(initialStartTime);
-            }
-
-            // Si el profesional ya viene seleccionado desde el calendario,
-            // cargar sus prestaciones correspondientes.
-            if (professionalSelect.value) {
                 loadMedicalServices();
             } else {
                 resetMedicalServices(

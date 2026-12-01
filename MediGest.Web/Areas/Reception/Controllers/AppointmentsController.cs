@@ -16,6 +16,7 @@ namespace MediGest.Web.Areas.Reception.Controllers;
 public class AppointmentsController : Controller
 {
     private readonly IAppointmentService _appointmentService;
+    private readonly IAppointmentBookingService _bookingService;
     private readonly IAppointmentAvailabilityService _availabilityService;
     private readonly IPatientService _patientService;
     private readonly IProfessionalService _professionalService;
@@ -24,6 +25,7 @@ public class AppointmentsController : Controller
 
     public AppointmentsController(
         IAppointmentService appointmentService,
+        IAppointmentBookingService bookingService,
         IAppointmentAvailabilityService availabilityService,
         IPatientService patientService,
         IProfessionalService professionalService,
@@ -31,6 +33,7 @@ public class AppointmentsController : Controller
         IMedicalService medicalService)
     {
         _appointmentService = appointmentService;
+        _bookingService = bookingService;
         _availabilityService = availabilityService;
         _patientService = patientService;
         _professionalService = professionalService;
@@ -124,14 +127,6 @@ public class AppointmentsController : Controller
     public async Task<IActionResult> Create(
         AppointmentFormViewModel viewModel)
     {
-        if (viewModel.Status != AppointmentStatus.Pending &&
-            viewModel.Status != AppointmentStatus.Confirmed)
-        {
-            ModelState.AddModelError(
-                nameof(viewModel.Status),
-                "El estado inicial solo puede ser pendiente o confirmado.");
-        }
-
         if (!ModelState.IsValid)
         {
             await LoadFormDataAsync(viewModel);
@@ -154,20 +149,19 @@ public class AppointmentsController : Controller
                 MedicalServiceId = viewModel.MedicalServiceId,
                 AppointmentDate = viewModel.AppointmentDate,
                 StartTime = viewModel.StartTime,
-                Status = viewModel.Status,
+                Status = AppointmentStatus.Pending,
                 Notes = viewModel.Notes
             };
 
-            await _appointmentService.CreateAsync(
+            var result = await _bookingService.CreateAsync(
                 appointment,
-                userId);
+                userId,
+                viewModel.AuthorizationNumber);
 
             TempData["Success"] =
-                "Turno asignado correctamente.";
+                "Turno asignado correctamente. Quedará pendiente hasta la llegada del paciente.";
 
-            return RedirectToAction(
-                nameof(Index),
-                new { date = viewModel.AppointmentDate });
+            return RedirectToAction(nameof(Index));
         }
         catch (BusinessException exception)
         {
@@ -562,8 +556,6 @@ public class AppointmentsController : Controller
                 .ToList();
         }
 
-        // Las prestaciones se filtran según la especialidad
-        // del profesional seleccionado.
         viewModel.AvailableMedicalServices =
             new List<SelectListItem>();
 

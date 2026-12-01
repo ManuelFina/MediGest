@@ -39,4 +39,13 @@ public interface IAppointmentService
     Task CompleteAsync(int id, string changedByUserId);
 
     Task MarkAsNoShowAsync(int id, string changedByUserId);
+
+    Task<Appointment> CreateWithinTransactionAsync(
+        Appointment appointment,
+        string changedByUserId);
+
+    Task<IEnumerable<Appointment>> GetReadyForDoctorAsync(
+    int professionalId,
+    DateOnly? date = null);
+
 }

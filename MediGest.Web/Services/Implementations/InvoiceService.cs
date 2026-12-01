@@ -45,7 +45,6 @@ public class InvoiceService : IInvoiceService
             .ToListAsync();
     }
 
-
     public async Task<Invoice?> GetByIdAsync(int id)
     {
         return await _context.Invoices
@@ -63,12 +62,12 @@ public class InvoiceService : IInvoiceService
             .FirstOrDefaultAsync(i => i.Id == id);
     }
 
-
     public async Task<Invoice> CreateAsync(Invoice invoice)
     {
         if (invoice is null)
         {
-            throw new BusinessException("Los datos de la factura son obligatorios.");
+            throw new BusinessException(
+                "Los datos de la factura son obligatorios.");
         }
 
         if (invoice.Details is null || !invoice.Details.Any())
@@ -111,6 +110,7 @@ public class InvoiceService : IInvoiceService
         {
             affiliation = await _context.PatientAffiliations
                 .Include(a => a.HealthPlan)
+                    .ThenInclude(p => p.HealthInsurance)
                 .FirstOrDefaultAsync(a =>
                     a.Id == invoice.PatientAffiliationId.Value);
 
@@ -127,23 +127,22 @@ public class InvoiceService : IInvoiceService
                     "La afiliación seleccionada no se encuentra activa.");
             }
 
-            if (affiliation.ValidFrom > invoice.IssueDate ||
-                (affiliation.ValidTo.HasValue &&
-                 affiliation.ValidTo.Value < invoice.IssueDate))
+            if (!affiliation.HealthPlan.IsActive ||
+                !affiliation.HealthPlan.HealthInsurance.IsActive)
             {
                 throw new BusinessException(
-                    "La afiliación no se encontraba vigente en la fecha de emisión.");
-            }
-
-            if (!affiliation.HealthPlan.IsActive)
-            {
-                throw new BusinessException(
-                    "El plan de salud seleccionado se encuentra inactivo.");
+                    "El plan o la obra social seleccionada se encuentra inactiva.");
             }
         }
 
-        await using var transaction =
-            await _context.Database.BeginTransactionAsync();
+        // Si existe una transacción externa, participamos en ella.
+        // Si no existe, administramos nuestra propia transacción.
+        var ownsTransaction =
+            _context.Database.CurrentTransaction is null;
+
+        await using var transaction = ownsTransaction
+            ? await _context.Database.BeginTransactionAsync()
+            : null;
 
         var newInvoice = new Invoice
         {
@@ -161,7 +160,8 @@ public class InvoiceService : IInvoiceService
         decimal subtotal = 0;
         decimal coverageAmount = 0;
 
-        var processedAppointments = new HashSet<(int AppointmentId, int MedicalServiceId)>();
+        // El índice único de InvoiceDetails se basa en AppointmentId.
+        var processedAppointments = new HashSet<int>();
 
         foreach (var requestedDetail in invoice.Details)
         {
@@ -175,12 +175,6 @@ public class InvoiceService : IInvoiceService
             {
                 throw new BusinessException(
                     "La fecha de prestación es obligatoria.");
-            }
-
-            if (requestedDetail.ServiceDate > invoice.IssueDate)
-            {
-                throw new BusinessException(
-                    "La fecha de prestación no puede ser posterior a la emisión de la factura.");
             }
 
             var medicalService = await _context.MedicalServices
@@ -214,10 +208,11 @@ public class InvoiceService : IInvoiceService
                         "El turno seleccionado no pertenece al paciente.");
                 }
 
-                if (appointment.Status != AppointmentStatus.Completed)
+                if (appointment.Status != AppointmentStatus.Pending &&
+                    appointment.Status != AppointmentStatus.Completed)
                 {
                     throw new BusinessException(
-                        "Solo se pueden facturar turnos completados.");
+                        "Solo se pueden facturar turnos pendientes de pago o completados.");
                 }
 
                 if (appointment.AppointmentDate != requestedDetail.ServiceDate)
@@ -226,43 +221,47 @@ public class InvoiceService : IInvoiceService
                         "La fecha de prestación debe coincidir con la fecha del turno.");
                 }
 
-                var appointmentKey = (
-                    appointmentId,
-                    requestedDetail.MedicalServiceId);
-
-                if (!processedAppointments.Add(appointmentKey))
+                if (appointment.MedicalServiceId != medicalService.Id)
                 {
                     throw new BusinessException(
-                        "No se puede repetir la misma prestación para un turno dentro de una factura.");
+                        "La prestación facturada debe coincidir con la prestación asignada al turno.");
+                }
+
+                if (!processedAppointments.Add(appointmentId))
+                {
+                    throw new BusinessException(
+                        "No se puede asociar más de una prestación al mismo turno.");
                 }
 
                 var alreadyBilled = await _context.InvoiceDetails
                     .AnyAsync(d =>
-                        d.AppointmentId == appointmentId &&
-                        d.MedicalServiceId == requestedDetail.MedicalServiceId &&
-                        d.Invoice.Status != InvoiceStatus.Cancelled);
+                        d.AppointmentId == appointmentId);
 
                 if (alreadyBilled)
                 {
                     throw new BusinessException(
-                        "La prestación de este turno ya fue facturada.");
+                        "Este turno ya tiene una factura asociada.");
                 }
             }
 
+            // Por defecto, el paciente abona el precio particular.
             var unitPrice = medicalService.PrivatePrice;
             decimal unitCoverage = 0;
 
             if (affiliation is not null)
             {
+                // La afiliación debe estar vigente en la fecha
+                // en que se realizará la prestación.
                 if (affiliation.ValidFrom > requestedDetail.ServiceDate ||
                     (affiliation.ValidTo.HasValue &&
                      affiliation.ValidTo.Value < requestedDetail.ServiceDate))
                 {
                     throw new BusinessException(
-                        "La afiliación no estaba vigente en la fecha de prestación.");
+                        "La afiliación no estará vigente en la fecha de prestación.");
                 }
 
                 var tariff = await _context.HealthPlanTariffs
+                    .AsNoTracking()
                     .Where(t =>
                         t.HealthPlanId == affiliation.HealthPlanId &&
                         t.MedicalServiceId == medicalService.Id &&
@@ -272,29 +271,35 @@ public class InvoiceService : IInvoiceService
                     .OrderByDescending(t => t.ValidFrom)
                     .FirstOrDefaultAsync();
 
-                if (tariff is null)
+                // Si no hay tarifa vigente, se aplica precio particular.
+                if (tariff is not null)
                 {
-                    throw new BusinessException(
-                        $"No existe una tarifa vigente para la prestación '{medicalService.Name}' en el plan seleccionado.");
+                    var requiresAuthorization =
+                        affiliation.HealthPlan.RequiresAuthorization ||
+                        tariff.RequiresAuthorization;
+
+                    if (requiresAuthorization &&
+                        string.IsNullOrWhiteSpace(
+                            requestedDetail.AuthorizationNumber))
+                    {
+                        throw new BusinessException(
+                            $"La prestación '{medicalService.Name}' requiere un número de autorización.");
+                    }
+
+                    unitCoverage = Math.Min(
+                        tariff.Amount,
+                        unitPrice);
                 }
-
-                var requiresAuthorization =
-                    affiliation.HealthPlan.RequiresAuthorization ||
-                    tariff.RequiresAuthorization;
-
-                if (requiresAuthorization &&
-                    string.IsNullOrWhiteSpace(requestedDetail.AuthorizationNumber))
-                {
-                    throw new BusinessException(
-                        $"La prestación '{medicalService.Name}' requiere un número de autorización.");
-                }
-
-                unitCoverage = Math.Min(tariff.Amount, unitPrice);
             }
 
-            var detailSubtotal = unitPrice * requestedDetail.Quantity;
-            var detailCoverage = unitCoverage * requestedDetail.Quantity;
-            var detailPatientAmount = detailSubtotal - detailCoverage;
+            var detailSubtotal =
+                unitPrice * requestedDetail.Quantity;
+
+            var detailCoverage =
+                unitCoverage * requestedDetail.Quantity;
+
+            var detailPatientAmount =
+                detailSubtotal - detailCoverage;
 
             subtotal += detailSubtotal;
             coverageAmount += detailCoverage;
@@ -306,7 +311,8 @@ public class InvoiceService : IInvoiceService
                 Description = medicalService.Name,
                 ServiceDate = requestedDetail.ServiceDate,
                 AuthorizationNumber =
-                    string.IsNullOrWhiteSpace(requestedDetail.AuthorizationNumber)
+                    string.IsNullOrWhiteSpace(
+                        requestedDetail.AuthorizationNumber)
                         ? null
                         : requestedDetail.AuthorizationNumber.Trim(),
                 Quantity = requestedDetail.Quantity,
@@ -332,7 +338,11 @@ public class InvoiceService : IInvoiceService
             $"FC-{newInvoice.IssueDate:yyyyMMdd}-{newInvoice.Id:D6}";
 
         await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
+
+        if (ownsTransaction)
+        {
+            await transaction!.CommitAsync();
+        }
 
         return newInvoice;
     }
