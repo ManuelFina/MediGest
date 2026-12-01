@@ -67,6 +67,7 @@ builder.Services.AddScoped<IHealthPlanTariffService, HealthPlanTariffService>();
 builder.Services.AddScoped<IMedicalService, MedicalServiceService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IAppointmentPricingService, AppointmentPricingService>();
 
 builder.Services.AddControllersWithViews();
 

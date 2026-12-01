@@ -19,17 +19,23 @@ public class AppointmentsController : Controller
     private readonly IAppointmentAvailabilityService _availabilityService;
     private readonly IPatientService _patientService;
     private readonly IProfessionalService _professionalService;
+    private readonly IAppointmentPricingService _pricingService;
+    private readonly IMedicalService _medicalService;
 
     public AppointmentsController(
         IAppointmentService appointmentService,
         IAppointmentAvailabilityService availabilityService,
         IPatientService patientService,
-        IProfessionalService professionalService)
+        IProfessionalService professionalService,
+        IAppointmentPricingService pricingService,
+        IMedicalService medicalService)
     {
         _appointmentService = appointmentService;
         _availabilityService = availabilityService;
         _patientService = patientService;
         _professionalService = professionalService;
+        _pricingService = pricingService;
+        _medicalService = medicalService;
     }
 
     // GET: Reception/Appointments
@@ -91,7 +97,6 @@ public class AppointmentsController : Controller
         return View(viewModel);
     }
 
-
     // GET: Reception/Appointments/Create
     [HttpGet]
     public async Task<IActionResult> Create(
@@ -146,6 +151,7 @@ public class AppointmentsController : Controller
             {
                 PatientId = viewModel.PatientId,
                 ProfessionalId = viewModel.ProfessionalId,
+                MedicalServiceId = viewModel.MedicalServiceId,
                 AppointmentDate = viewModel.AppointmentDate,
                 StartTime = viewModel.StartTime,
                 Status = viewModel.Status,
@@ -195,6 +201,84 @@ public class AppointmentsController : Controller
             value = slot.ToString("HH:mm"),
             text = slot.ToString("HH:mm")
         }));
+    }
+
+    // GET: Reception/Appointments/GetMedicalServices
+    [HttpGet]
+    public async Task<IActionResult> GetMedicalServices(int professionalId)
+    {
+        if (professionalId <= 0)
+        {
+            return Json(Array.Empty<object>());
+        }
+
+        var professionals = await _professionalService.GetAllAsync();
+
+        var professional = professionals.FirstOrDefault(p =>
+            p.Id == professionalId &&
+            p.IsActive);
+
+        if (professional is null)
+        {
+            return Json(Array.Empty<object>());
+        }
+
+        var medicalServices = await _medicalService.GetActiveAsync();
+
+        var availableServices = medicalServices
+            .Where(service =>
+                service.SpecialtyId == professional.SpecialtyId)
+            .OrderBy(service => service.Name)
+            .Select(service => new
+            {
+                value = service.Id.ToString(),
+                text = $"{service.Name} - ${service.PrivatePrice:N2}"
+            })
+            .ToList();
+
+        return Json(availableServices);
+    }
+
+    // GET: Reception/Appointments/CalculatePrice
+    [HttpGet]
+    public async Task<IActionResult> CalculatePrice(
+        int patientId,
+        int medicalServiceId,
+        DateOnly appointmentDate)
+    {
+        if (patientId <= 0 ||
+            medicalServiceId <= 0 ||
+            appointmentDate == default)
+        {
+            return BadRequest(new
+            {
+                message = "Seleccioná un paciente, una prestación y una fecha válida."
+            });
+        }
+
+        try
+        {
+            var price = await _pricingService.CalculateAsync(
+                patientId,
+                medicalServiceId,
+                appointmentDate);
+
+            return Json(price);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new
+            {
+                message = exception.Message
+            });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new
+            {
+                message = exception.Message
+            });
+        }
     }
 
     // GET: Reception/Appointments/History/5
@@ -437,7 +521,9 @@ public class AppointmentsController : Controller
     {
         var patients = await _patientService.GetAllAsync();
 
-        var professionals = await _professionalService.GetAllAsync();
+        var professionals = (await _professionalService.GetAllAsync())
+            .Where(p => p.IsActive)
+            .ToList();
 
         viewModel.AvailablePatients = patients
             .Where(p => p.IsActive)
@@ -449,7 +535,6 @@ public class AppointmentsController : Controller
             .ToList();
 
         viewModel.AvailableProfessionals = professionals
-            .Where(p => p.IsActive)
             .Select(p => new SelectListItem
             {
                 Value = p.Id.ToString(),
@@ -473,6 +558,30 @@ public class AppointmentsController : Controller
                 {
                     Value = slot.ToString("HH:mm"),
                     Text = slot.ToString("HH:mm")
+                })
+                .ToList();
+        }
+
+        // Las prestaciones se filtran según la especialidad
+        // del profesional seleccionado.
+        viewModel.AvailableMedicalServices =
+            new List<SelectListItem>();
+
+        var selectedProfessional = professionals.FirstOrDefault(p =>
+            p.Id == viewModel.ProfessionalId);
+
+        if (selectedProfessional is not null)
+        {
+            var medicalServices = await _medicalService.GetActiveAsync();
+
+            viewModel.AvailableMedicalServices = medicalServices
+                .Where(service =>
+                    service.SpecialtyId == selectedProfessional.SpecialtyId)
+                .OrderBy(service => service.Name)
+                .Select(service => new SelectListItem
+                {
+                    Value = service.Id.ToString(),
+                    Text = $"{service.Name} - ${service.PrivatePrice:N2}"
                 })
                 .ToList();
         }

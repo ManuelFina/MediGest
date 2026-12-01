@@ -41,6 +41,11 @@ public class AppointmentConfiguration
             .HasForeignKey(a => a.ProfessionalId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(a => a.MedicalService)
+            .WithMany()
+            .HasForeignKey(a => a.MedicalServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(a => new
         {
             a.ProfessionalId,

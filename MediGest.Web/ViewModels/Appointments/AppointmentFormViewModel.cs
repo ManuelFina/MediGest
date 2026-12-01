@@ -15,6 +15,10 @@ public class AppointmentFormViewModel
     [Display(Name = "Profesional")]
     public int ProfessionalId { get; set; }
 
+    [Required(ErrorMessage = "La prestación médica es obligatoria.")]
+    [Display(Name = "Prestación médica")]
+    public int? MedicalServiceId { get; set; }
+
     [Required(ErrorMessage = "La fecha del turno es obligatoria.")]
     [Display(Name = "Fecha del turno")]
     public DateOnly AppointmentDate { get; set; }
@@ -37,6 +41,9 @@ public class AppointmentFormViewModel
         = new List<SelectListItem>();
 
     public IEnumerable<SelectListItem> AvailableProfessionals { get; set; }
+        = new List<SelectListItem>();
+
+    public IEnumerable<SelectListItem> AvailableMedicalServices { get; set; }
         = new List<SelectListItem>();
 
     public IEnumerable<SelectListItem> AvailableSlots { get; set; }

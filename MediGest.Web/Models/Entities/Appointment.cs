@@ -17,6 +17,8 @@ public class Appointment
     public int ProfessionalId { get; set; }
 
     public Professional Professional { get; set; } = null!;
+    public int? MedicalServiceId { get; set; }
+    public MedicalService? MedicalService { get; set; }
 
     [Required(ErrorMessage = "La fecha del turno es obligatoria.")]
     public DateOnly AppointmentDate { get; set; }

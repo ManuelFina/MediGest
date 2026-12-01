@@ -55,7 +55,7 @@ public class Invoice
     [StringLength(500)]
     [Display(Name = "Observaciones")]
     public string? Notes { get; set; }
-
+  
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<InvoiceDetail> Details { get; set; }

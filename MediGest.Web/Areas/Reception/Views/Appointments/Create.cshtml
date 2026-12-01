@@ -1,5 +1,4 @@
-﻿
-@model MediGest.Web.ViewModels.Appointments.AppointmentFormViewModel
+﻿@model MediGest.Web.ViewModels.Appointments.AppointmentFormViewModel
 
 @{
     ViewData["Title"] = "Asignar turno";
@@ -10,7 +9,7 @@
         <div class="col-12">
             <h2>Asignar turno</h2>
             <p class="text-muted">
-                Seleccioná un paciente, profesional, horario y estado inicial.
+                Seleccioná el paciente, profesional, prestación y horario.
             </p>
         </div>
     </div>
@@ -20,18 +19,17 @@
             <form asp-action="Create" method="post">
 
                 <div asp-validation-summary="ModelOnly"
-                     class="alert alert-danger">
-                </div>
+                     class="alert alert-danger"></div>
 
                 <div class="row">
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="PatientId"
-                               class="form-label"></label>
+                        <label asp-for="PatientId" class="form-label"></label>
 
                         <select asp-for="PatientId"
                                 asp-items="Model.AvailablePatients"
-                                class="form-select">
+                                class="form-select"
+                                id="patientSelect">
                             <option value="">Seleccionar paciente</option>
                         </select>
 
@@ -40,8 +38,7 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="ProfessionalId"
-                               class="form-label"></label>
+                        <label asp-for="ProfessionalId" class="form-label"></label>
 
                         <select asp-for="ProfessionalId"
                                 asp-items="Model.AvailableProfessionals"
@@ -55,8 +52,25 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="AppointmentDate"
-                               class="form-label"></label>
+                        <label asp-for="MedicalServiceId" class="form-label"></label>
+
+                        <select asp-for="MedicalServiceId"
+                                asp-items="Model.AvailableMedicalServices"
+                                class="form-select"
+                                id="medicalServiceSelect">
+                            <option value="">Seleccionar prestación</option>
+                        </select>
+
+                        <span asp-validation-for="MedicalServiceId"
+                              class="text-danger"></span>
+
+                        <small class="text-muted" id="medicalServiceMessage">
+                            Seleccioná un profesional para ver sus prestaciones.
+                        </small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="AppointmentDate" class="form-label"></label>
 
                         <input asp-for="AppointmentDate"
                                type="date"
@@ -68,8 +82,7 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="StartTime"
-                               class="form-label"></label>
+                        <label asp-for="StartTime" class="form-label"></label>
 
                         <select asp-for="StartTime"
                                 asp-items="Model.AvailableSlots"
@@ -87,13 +100,11 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="Status"
-                               class="form-label">
+                        <label asp-for="Status" class="form-label">
                             Estado inicial
                         </label>
 
-                        <select asp-for="Status"
-                                class="form-select">
+                        <select asp-for="Status" class="form-select">
                             <option value="1">Pendiente</option>
                             <option value="2">Confirmado</option>
                         </select>
@@ -102,13 +113,12 @@
                               class="text-danger"></span>
 
                         <small class="text-muted">
-                            Podés asignar el turno pendiente o confirmarlo directamente.
+                            Esta opción se ajustará al integrar el cobro.
                         </small>
                     </div>
 
                     <div class="col-12 mb-3">
-                        <label asp-for="Notes"
-                               class="form-label"></label>
+                        <label asp-for="Notes" class="form-label"></label>
 
                         <textarea asp-for="Notes"
                                   class="form-control"
@@ -119,6 +129,62 @@
                     </div>
 
                 </div>
+
+                <!-- Resumen económico -->
+                <div class="card border mb-4" id="priceSummary" hidden>
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Resumen de la prestación</h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="mb-3">
+                            <span class="text-muted">Prestación:</span>
+                            <strong id="priceServiceName">-</strong>
+                        </div>
+
+                        <div class="mb-2">
+                            <span class="text-muted">Obra social:</span>
+                            <span id="priceInsuranceName">Particular</span>
+                        </div>
+
+                        <div class="mb-2">
+                            <span class="text-muted">Plan:</span>
+                            <span id="pricePlanName">-</span>
+                        </div>
+
+                        <hr />
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Precio particular</span>
+                            <strong id="privatePrice">$ 0,00</strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Cobertura</span>
+                            <strong class="text-success" id="coverageAmount">
+                                $ 0,00
+                            </strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>Importe a cargo del paciente</strong>
+                            <strong class="fs-4 text-primary" id="patientAmount">
+                                $ 0,00
+                            </strong>
+                        </div>
+
+                        <div class="alert alert-warning mt-3 mb-0"
+                             id="authorizationWarning"
+                             hidden>
+                            <i class="bi bi-exclamation-triangle"></i>
+                            Esta prestación requiere autorización de la obra social.
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="alert alert-info" id="priceMessage" hidden></div>
 
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-primary">
@@ -140,107 +206,334 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+        document.addEventListener("DOMContentLoaded", function () {
 
-document.addEventListener("DOMContentLoaded", function () {
+            const patientSelect =
+                document.getElementById("patientSelect");
 
-    const professionalSelect =
-        document.getElementById("professionalSelect");
+            const professionalSelect =
+                document.getElementById("professionalSelect");
 
-    const appointmentDate =
-        document.getElementById("appointmentDate");
+            const medicalServiceSelect =
+                document.getElementById("medicalServiceSelect");
 
-    const availableSlots =
-        document.getElementById("availableSlots");
+            const medicalServiceMessage =
+                document.getElementById("medicalServiceMessage");
 
-    const availabilityMessage =
-        document.getElementById("availabilityMessage");
+            const appointmentDate =
+                document.getElementById("appointmentDate");
 
-    // Preserve the time received from the agenda.
-    const initialStartTime = '@Model.StartTime.ToString("HH:mm")';
+            const availableSlots =
+                document.getElementById("availableSlots");
 
-    async function loadAvailableSlots(preferredStartTime = null) {
+            const availabilityMessage =
+                document.getElementById("availabilityMessage");
 
-        const professionalId = professionalSelect.value;
-        const date = appointmentDate.value;
+            const priceSummary =
+                document.getElementById("priceSummary");
 
-        availableSlots.innerHTML =
-            '<option value="">Seleccionar horario</option>';
+            const priceMessage =
+                document.getElementById("priceMessage");
 
-        if (!professionalId || !date) {
-            availabilityMessage.textContent =
-                "Seleccioná un profesional y una fecha.";
-            return;
-        }
+            const authorizationWarning =
+                document.getElementById("authorizationWarning");
 
-        availabilityMessage.textContent =
-            "Consultando disponibilidad...";
+            const initialStartTime = '@Model.StartTime.ToString("HH:mm")';
 
-        try {
+            const calculatePriceUrl =
+                '@Url.Action("CalculatePrice", "Appointments", new { area = "Reception" })';
 
-            const url =
-                '@Url.Action("GetAvailableSlots", "Appointments", new { area = "Reception" })'
-                + '?professionalId=' + encodeURIComponent(professionalId)
-                + '&date=' + encodeURIComponent(date);
+            const availableSlotsUrl =
+                '@Url.Action("GetAvailableSlots", "Appointments", new { area = "Reception" })';
 
-            const response = await fetch(url);
+            const medicalServicesUrl =
+                '@Url.Action("GetMedicalServices", "Appointments", new { area = "Reception" })';
 
-            if (!response.ok) {
-                throw new Error(
-                    "No se pudo consultar la disponibilidad."
+            let medicalServicesRequest = 0;
+            let priceRequest = 0;
+            let slotsRequest = 0;
+
+            function formatCurrency(value) {
+                return new Intl.NumberFormat("es-AR", {
+                    style: "currency",
+                    currency: "ARS"
+                }).format(value);
+            }
+
+            function clearPriceSummary() {
+                priceSummary.hidden = true;
+                priceMessage.hidden = true;
+                authorizationWarning.hidden = true;
+            }
+
+            function resetMedicalServices(message) {
+                medicalServiceSelect.innerHTML =
+                    '<option value="">Seleccionar prestación</option>';
+
+                medicalServiceSelect.disabled = true;
+
+                medicalServiceMessage.textContent = message;
+
+                clearPriceSummary();
+            }
+
+            async function loadMedicalServices() {
+
+                const professionalId = professionalSelect.value;
+                const requestId = ++medicalServicesRequest;
+
+                resetMedicalServices(
+                    "Consultando prestaciones disponibles..."
                 );
-            }
 
-            const slots = await response.json();
+                if (!professionalId) {
+                    resetMedicalServices(
+                        "Seleccioná un profesional para ver sus prestaciones."
+                    );
+                    return;
+                }
 
-            if (slots.length === 0) {
-                availabilityMessage.textContent =
-                    "No hay horarios disponibles para esta fecha.";
-                return;
-            }
+                try {
 
-            slots.forEach(slot => {
+                    const url =
+                        medicalServicesUrl
+                        + "?professionalId=" + encodeURIComponent(professionalId);
 
-                const option = document.createElement("option");
+                    const response = await fetch(url);
 
-                option.value = slot.value;
-                option.textContent = slot.text;
+                    if (!response.ok) {
+                        throw new Error("No se pudieron consultar las prestaciones.");
+                    }
 
-                availableSlots.appendChild(option);
-            });
+                    const services = await response.json();
 
-            // Restore the requested time when opening the form.
-            if (preferredStartTime) {
-                const matchingSlot = Array.from(availableSlots.options)
-                    .find(option => option.value === preferredStartTime);
+                    if (requestId !== medicalServicesRequest) {
+                        return;
+                    }
 
-                if (matchingSlot) {
-                    availableSlots.value = preferredStartTime;
+                    if (services.length === 0) {
+                        resetMedicalServices(
+                            "Este profesional no tiene prestaciones activas asociadas a su especialidad."
+                        );
+                        return;
+                    }
+
+                    services.forEach(service => {
+
+                        const option = document.createElement("option");
+
+                        option.value = service.value;
+                        option.textContent = service.text;
+
+                        medicalServiceSelect.appendChild(option);
+                    });
+
+                    medicalServiceSelect.disabled = false;
+
+                    medicalServiceMessage.textContent =
+                        "Prestaciones correspondientes a la especialidad del profesional.";
+
+                } catch (error) {
+
+                    if (requestId !== medicalServicesRequest) {
+                        return;
+                    }
+
+                    resetMedicalServices(
+                        "Ocurrió un error al cargar las prestaciones."
+                    );
                 }
             }
 
-            availabilityMessage.textContent =
-                "Seleccioná uno de los horarios disponibles.";
+            async function calculatePrice() {
 
-        } catch (error) {
+                const requestId = ++priceRequest;
 
-            availabilityMessage.textContent =
-                "Ocurrió un error al consultar los horarios.";
-        }
-    }
+                const patientId = patientSelect.value;
+                const medicalServiceId = medicalServiceSelect.value;
+                const date = appointmentDate.value;
 
-    professionalSelect.addEventListener(
-        "change",
-        () => loadAvailableSlots()
-    );
+                clearPriceSummary();
 
-    appointmentDate.addEventListener(
-        "change",
-        () => loadAvailableSlots()
-    );
+                if (!patientId || !medicalServiceId || !date) {
+                    return;
+                }
 
-    // Initial load preserves the time selected in the agenda.
-    loadAvailableSlots(initialStartTime);
-});
+                priceMessage.hidden = false;
+                priceMessage.textContent =
+                    "Calculando cobertura e importe...";
 
+                try {
+
+                    const url =
+                        calculatePriceUrl
+                        + "?patientId=" + encodeURIComponent(patientId)
+                        + "&medicalServiceId=" + encodeURIComponent(medicalServiceId)
+                        + "&appointmentDate=" + encodeURIComponent(date);
+
+                    const response = await fetch(url);
+
+                    if (!response.ok) {
+                        throw new Error("No se pudo calcular el importe.");
+                    }
+
+                    const data = await response.json();
+
+                    if (requestId !== priceRequest) {
+                        return;
+                    }
+
+                    document.getElementById("priceServiceName").textContent =
+                        data.medicalServiceName;
+
+                    document.getElementById("priceInsuranceName").textContent =
+                        data.healthInsuranceName || "Particular";
+
+                    document.getElementById("pricePlanName").textContent =
+                        data.healthPlanName || "-";
+
+                    document.getElementById("privatePrice").textContent =
+                        formatCurrency(data.privatePrice);
+
+                    document.getElementById("coverageAmount").textContent =
+                        formatCurrency(data.coverageAmount);
+
+                    document.getElementById("patientAmount").textContent =
+                        formatCurrency(data.patientAmount);
+
+                    authorizationWarning.hidden =
+                        !data.requiresAuthorization;
+
+                    priceMessage.hidden = true;
+                    priceSummary.hidden = false;
+
+                } catch (error) {
+
+                    if (requestId !== priceRequest) {
+                        return;
+                    }
+
+                    priceSummary.hidden = true;
+                    priceMessage.hidden = false;
+                    priceMessage.textContent =
+                        "No se pudo calcular el importe. Intentá nuevamente.";
+                }
+            }
+
+            async function loadAvailableSlots(preferredStartTime = null) {
+
+                const requestId = ++slotsRequest;
+
+                const professionalId = professionalSelect.value;
+                const date = appointmentDate.value;
+
+                availableSlots.innerHTML =
+                    '<option value="">Seleccionar horario</option>';
+
+                if (!professionalId || !date) {
+                    availabilityMessage.textContent =
+                        "Seleccioná un profesional y una fecha.";
+                    return;
+                }
+
+                availabilityMessage.textContent =
+                    "Consultando disponibilidad...";
+
+                try {
+
+                    const url =
+                        availableSlotsUrl
+                        + "?professionalId=" + encodeURIComponent(professionalId)
+                        + "&date=" + encodeURIComponent(date);
+
+                    const response = await fetch(url);
+
+                    if (!response.ok) {
+                        throw new Error("No se pudo consultar la disponibilidad.");
+                    }
+
+                    const slots = await response.json();
+
+                    if (requestId !== slotsRequest) {
+                        return;
+                    }
+
+                    if (slots.length === 0) {
+                        availabilityMessage.textContent =
+                            "No hay horarios disponibles para esta fecha.";
+                        return;
+                    }
+
+                    slots.forEach(slot => {
+
+                        const option = document.createElement("option");
+
+                        option.value = slot.value;
+                        option.textContent = slot.text;
+
+                        availableSlots.appendChild(option);
+                    });
+
+                    if (preferredStartTime) {
+
+                        const matchingSlot =
+                            Array.from(availableSlots.options)
+                                .find(option =>
+                                    option.value === preferredStartTime
+                                );
+
+                        if (matchingSlot) {
+                            availableSlots.value = preferredStartTime;
+                        }
+                    }
+
+                    availabilityMessage.textContent =
+                        "Seleccioná uno de los horarios disponibles.";
+
+                } catch (error) {
+
+                    if (requestId !== slotsRequest) {
+                        return;
+                    }
+
+                    availabilityMessage.textContent =
+                        "Ocurrió un error al consultar los horarios.";
+                }
+            }
+
+            patientSelect.addEventListener("change", calculatePrice);
+
+            medicalServiceSelect.addEventListener(
+                "change",
+                calculatePrice
+            );
+
+            professionalSelect.addEventListener("change", function () {
+                loadMedicalServices();
+                loadAvailableSlots();
+            });
+
+            appointmentDate.addEventListener("change", function () {
+                calculatePrice();
+                loadAvailableSlots();
+            });
+
+            // Carga inicial.
+            if (professionalSelect.value) {
+                loadAvailableSlots(initialStartTime);
+            }
+
+            // Si el profesional ya viene seleccionado desde el calendario,
+            // cargar sus prestaciones correspondientes.
+            if (professionalSelect.value) {
+                loadMedicalServices();
+            } else {
+                resetMedicalServices(
+                    "Seleccioná un profesional para ver sus prestaciones."
+                );
+            }
+
+            calculatePrice();
+        });
     </script>
 }

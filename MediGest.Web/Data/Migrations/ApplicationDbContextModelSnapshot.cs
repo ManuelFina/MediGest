@@ -39,6 +39,9 @@ namespace MediGest.Web.Data.Migrations
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time");
 
+                    b.Property<int?>("MedicalServiceId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -59,6 +62,8 @@ namespace MediGest.Web.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MedicalServiceId");
 
                     b.HasIndex("PatientId", "AppointmentDate");
 
@@ -354,7 +359,9 @@ namespace MediGest.Web.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppointmentId");
+                    b.HasIndex("AppointmentId")
+                        .IsUnique()
+                        .HasFilter("[AppointmentId] IS NOT NULL");
 
                     b.HasIndex("InvoiceId");
 
@@ -932,6 +939,11 @@ namespace MediGest.Web.Data.Migrations
 
             modelBuilder.Entity("MediGest.Web.Models.Entities.Appointment", b =>
                 {
+                    b.HasOne("MediGest.Web.Models.Entities.MedicalService", "MedicalService")
+                        .WithMany()
+                        .HasForeignKey("MedicalServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MediGest.Web.Models.Entities.Patient", "Patient")
                         .WithMany("Appointments")
                         .HasForeignKey("PatientId")
@@ -943,6 +955,8 @@ namespace MediGest.Web.Data.Migrations
                         .HasForeignKey("ProfessionalId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("MedicalService");
 
                     b.Navigation("Patient");
 

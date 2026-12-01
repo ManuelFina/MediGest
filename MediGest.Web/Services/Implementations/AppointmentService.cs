@@ -34,7 +34,6 @@ public class AppointmentService : IAppointmentService
             .ToListAsync();
     }
 
-
     public async Task<IEnumerable<Appointment>> GetByDateAsync(DateOnly date)
     {
         var appointmentIds = await _context.Database
@@ -54,7 +53,6 @@ public class AppointmentService : IAppointmentService
             .OrderBy(a => a.StartTime)
             .ToListAsync();
     }
-
 
     public async Task<IEnumerable<Appointment>> GetByProfessionalAsync(
         int professionalId,
@@ -113,17 +111,17 @@ public class AppointmentService : IAppointmentService
     {
         ValidateUserId(changedByUserId);
         ValidateAppointmentDate(appointment.AppointmentDate);
+        ValidateAppointmentTime(
+            appointment.AppointmentDate,
+            appointment.StartTime);
 
-        if (appointment.Status == 0)
-        {
-            appointment.Status = AppointmentStatus.Pending;
-        }
+        // Todo turno nuevo comienza pendiente de pago.
+        appointment.Status = AppointmentStatus.Pending;
 
-        if (appointment.Status != AppointmentStatus.Pending &&
-            appointment.Status != AppointmentStatus.Confirmed)
+        if (!appointment.MedicalServiceId.HasValue)
         {
             throw new BusinessException(
-                "El turno solo puede crearse como pendiente o confirmado.");
+                "Debe seleccionar una prestación médica.");
         }
 
         await using var transaction =
@@ -150,6 +148,25 @@ public class AppointmentService : IAppointmentService
         {
             throw new BusinessException(
                 "El profesional no existe o se encuentra inactivo.");
+        }
+
+        var medicalService = await _context.MedicalServices
+            .FirstOrDefaultAsync(s =>
+                s.Id == appointment.MedicalServiceId.Value &&
+                s.IsActive);
+
+        if (medicalService is null)
+        {
+            throw new BusinessException(
+                "La prestación médica no existe o se encuentra inactiva.");
+        }
+
+        // Validar que la prestación corresponda
+        // a la especialidad del profesional.
+        if (medicalService.SpecialtyId != professional.SpecialtyId)
+        {
+            throw new BusinessException(
+                "La prestación seleccionada no corresponde a la especialidad del profesional.");
         }
 
         var schedule = await GetActiveScheduleAsync(
@@ -185,14 +202,9 @@ public class AppointmentService : IAppointmentService
         appointment.CreatedAt = DateTime.UtcNow;
         appointment.UpdatedAt = null;
 
-        var initialDescription =
-            appointment.Status == AppointmentStatus.Confirmed
-                ? "Turno creado y confirmado."
-                : "Turno creado como pendiente.";
-
         appointment.History.Add(new AppointmentHistory
         {
-            Description = initialDescription,
+            Description = "Turno asignado. Pendiente de pago.",
             ChangedAt = DateTime.UtcNow,
             ChangedByUserId = changedByUserId
         });
@@ -293,6 +305,8 @@ public class AppointmentService : IAppointmentService
             await transaction.CommitAsync();
             return;
         }
+
+        ValidateAppointmentTime(newDate, newStartTime);
 
         var schedule = await GetActiveScheduleAsync(
             appointment.ProfessionalId,
@@ -401,8 +415,9 @@ public class AppointmentService : IAppointmentService
 
         if (requireAppointmentEndPassed)
         {
-            var currentDate = DateOnly.FromDateTime(DateTime.Now);
-            var currentTime = TimeOnly.FromDateTime(DateTime.Now);
+            var now = DateTime.Now;
+            var currentDate = DateOnly.FromDateTime(now);
+            var currentTime = TimeOnly.FromDateTime(now);
 
             var appointmentHasEnded =
                 appointment.AppointmentDate < currentDate ||
@@ -440,9 +455,7 @@ public class AppointmentService : IAppointmentService
                 p.IsActive);
 
         if (!professionalIsActive)
-        {
             return null;
-        }
 
         return await _context.ProfessionalSchedules
             .Include(s => s.ScheduleDays)
@@ -490,6 +503,21 @@ public class AppointmentService : IAppointmentService
         {
             throw new BusinessException(
                 "No se pueden asignar o reprogramar turnos en fechas pasadas.");
+        }
+    }
+
+    private static void ValidateAppointmentTime(
+        DateOnly date,
+        TimeOnly startTime)
+    {
+        var now = DateTime.Now;
+        var today = DateOnly.FromDateTime(now);
+        var currentTime = TimeOnly.FromDateTime(now);
+
+        if (date == today && startTime <= currentTime)
+        {
+            throw new BusinessException(
+                "No se puede asignar un turno en un horario que ya pasó.");
         }
     }
 

@@ -50,5 +50,11 @@ public class InvoiceDetailConfiguration : IEntityTypeConfiguration<InvoiceDetail
             .HasForeignKey(d => d.AppointmentId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Un turno solo puede estar asociado a un detalle de factura.
+        // Los registros históricos sin turno asociado quedan permitidos.
+        builder.HasIndex(d => d.AppointmentId)
+            .IsUnique()
+            .HasFilter("[AppointmentId] IS NOT NULL");
     }
 }

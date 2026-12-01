@@ -33,7 +33,9 @@ public class AppointmentAvailabilityService : IAppointmentAvailabilityService
         DateOnly date,
         int? excludedAppointmentId = null)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var now = DateTime.Now;
+        var today = DateOnly.FromDateTime(now);
+        var nowTime = TimeOnly.FromDateTime(now);
 
         if (date < today)
         {
@@ -111,7 +113,12 @@ public class AppointmentAvailabilityService : IAppointmentAvailabilityService
                      currentTime < e.EndTime.Value &&
                      slotEnd > e.StartTime.Value));
 
-                if (!hasAppointmentConflict && !hasException)
+                var isInThePast =
+                    date == today && currentTime <= nowTime;
+
+                if (!isInThePast &&
+                    !hasAppointmentConflict &&
+                    !hasException)
                 {
                     availableSlots.Add(new AvailableTimeSlot
                     {
