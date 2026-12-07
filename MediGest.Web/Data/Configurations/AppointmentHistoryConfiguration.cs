@@ -20,7 +20,7 @@ public class AppointmentHistoryConfiguration
             .IsRequired();
 
         builder.Property(h => h.ChangedByUserId)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.HasOne(h => h.Appointment)
             .WithMany(a => a.History)

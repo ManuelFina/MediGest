@@ -24,6 +24,8 @@ public class AppointmentService : IAppointmentService
 
     public async Task<IEnumerable<Appointment>> GetAllAsync()
     {
+        await MarkExpiredAppointmentsAsNoShowAsync();
+
         return await _context.Appointments
             .AsNoTracking()
             .Include(a => a.Patient)
@@ -36,6 +38,8 @@ public class AppointmentService : IAppointmentService
 
     public async Task<IEnumerable<Appointment>> GetByDateAsync(DateOnly date)
     {
+        await MarkExpiredAppointmentsAsNoShowAsync();
+
         var appointmentIds = await _context.Database
             .SqlQuery<int>(
                 $"EXEC sp_GetAppointmentsByDate @AppointmentDate = {date.ToDateTime(TimeOnly.MinValue)}")
@@ -58,6 +62,8 @@ public class AppointmentService : IAppointmentService
         int professionalId,
         DateOnly? date = null)
     {
+        await MarkExpiredAppointmentsAsNoShowAsync();
+
         var query = _context.Appointments
             .AsNoTracking()
             .Include(a => a.Patient)
@@ -77,9 +83,11 @@ public class AppointmentService : IAppointmentService
     }
 
     public async Task<IEnumerable<Appointment>> GetReadyForDoctorAsync(
-    int professionalId,
-    DateOnly? date = null)
+        int professionalId,
+        DateOnly? date = null)
     {
+        await MarkExpiredAppointmentsAsNoShowAsync();
+
         var query = _context.Appointments
             .AsNoTracking()
             .Include(a => a.Patient)
@@ -108,6 +116,7 @@ public class AppointmentService : IAppointmentService
             .ThenBy(a => a.StartTime)
             .ToListAsync();
     }
+
     public async Task<IEnumerable<Appointment>> GetByPatientAsync(int patientId)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -291,7 +300,6 @@ public class AppointmentService : IAppointmentService
             "El paciente llegó al consultorio. Se encuentra en espera.",
             changedByUserId,
             false,
-            AppointmentStatus.Pending,
             AppointmentStatus.Confirmed);
     }
 
@@ -468,6 +476,7 @@ public class AppointmentService : IAppointmentService
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
     }
+
     public async Task MarkAsNoShowAsync(int id, string changedByUserId)
     {
         await ChangeStatusAsync(
@@ -477,6 +486,54 @@ public class AppointmentService : IAppointmentService
             changedByUserId,
             true,
             AppointmentStatus.Confirmed);
+    }
+
+    // Marca automáticamente como ausentes los turnos cuyo horario
+    // de finalización ya pasó y que siguen pendientes o en espera.
+    private async Task MarkExpiredAppointmentsAsNoShowAsync()
+    {
+        var now = DateTime.Now;
+
+        var currentDate = DateOnly.FromDateTime(now);
+        var currentTime = TimeOnly.FromDateTime(now);
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
+        var expiredAppointments = await _context.Appointments
+            .Where(a =>
+                (a.Status == AppointmentStatus.Pending ||
+                 a.Status == AppointmentStatus.Waiting) &&
+                (a.AppointmentDate < currentDate ||
+                 (a.AppointmentDate == currentDate &&
+                  a.EndTime <= currentTime)))
+            .ToListAsync();
+
+        if (!expiredAppointments.Any())
+        {
+            await transaction.CommitAsync();
+            return;
+        }
+
+        var changedAt = DateTime.UtcNow;
+
+        foreach (var appointment in expiredAppointments)
+        {
+            appointment.Status = AppointmentStatus.NoShow;
+            appointment.UpdatedAt = changedAt;
+
+            appointment.History.Add(new AppointmentHistory
+            {
+                Description =
+                    "Turno marcado como ausente automáticamente por vencimiento del horario.",
+                ChangedAt = changedAt,
+                ChangedByUserId = null
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     private async Task ChangeStatusAsync(

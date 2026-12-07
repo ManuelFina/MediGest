@@ -38,14 +38,6 @@
                 Administración de comprobantes, coberturas y pagos.
             </p>
         </div>
-
-        <a asp-area="Reception"
-           asp-controller="Invoices"
-           asp-action="Create"
-           class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1"></i>
-            Nueva factura
-        </a>
     </div>
 
     @if (TempData["Success"] is not null)

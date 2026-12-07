@@ -26,12 +26,20 @@ public class PaymentService : IPaymentService
             .ToListAsync();
     }
 
-    public async Task<Payment> RegisterAsync(Payment payment)
+    public async Task<Payment> RegisterAsync(
+        Payment payment,
+        string changedByUserId)
     {
         if (payment is null)
         {
             throw new BusinessException(
                 "Los datos del pago son obligatorios.");
+        }
+
+        if (string.IsNullOrWhiteSpace(changedByUserId))
+        {
+            throw new BusinessException(
+                "No se pudo identificar al usuario que registra el pago.");
         }
 
         if (payment.Amount <= 0)
@@ -84,7 +92,6 @@ public class PaymentService : IPaymentService
         }
 
         var paidAmount = invoice.Payments.Sum(p => p.Amount);
-
         var pendingAmount = invoice.PatientAmount - paidAmount;
 
         if (pendingAmount <= 0)
@@ -115,7 +122,40 @@ public class PaymentService : IPaymentService
 
         _context.Payments.Add(newPayment);
 
+        // La factura queda completamente pagada.
         invoice.Status = InvoiceStatus.Paid;
+
+        // Obtenemos los turnos asociados a la factura.
+        var appointmentIds = await _context.InvoiceDetails
+            .Where(detail =>
+                detail.InvoiceId == invoice.Id &&
+                detail.AppointmentId.HasValue)
+            .Select(detail => detail.AppointmentId!.Value)
+            .ToListAsync();
+
+        var appointments = await _context.Appointments
+            .Where(appointment =>
+                appointmentIds.Contains(appointment.Id) &&
+                appointment.Status == AppointmentStatus.Pending)
+            .ToListAsync();
+
+        var now = DateTime.UtcNow;
+
+        foreach (var appointment in appointments)
+        {
+            // El pago también indica que el paciente llegó.
+            appointment.Status = AppointmentStatus.Waiting;
+            appointment.UpdatedAt = now;
+
+            _context.AppointmentHistories.Add(new AppointmentHistory
+            {
+                AppointmentId = appointment.Id,
+                Description =
+                    "Pago registrado. Paciente presente y en espera de atención.",
+                ChangedAt = now,
+                ChangedByUserId = changedByUserId
+            });
+        }
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();

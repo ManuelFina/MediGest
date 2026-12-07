@@ -34,18 +34,18 @@ public class AppointmentBookingService : IAppointmentBookingService
         string? authorizationNumber)
     {
         if (appointment is null)
-            throw new BusinessException("Los datos del turno son obligatorios.");
+            throw new BusinessException(
+                "Los datos del turno son obligatorios.");
 
         if (!appointment.MedicalServiceId.HasValue)
-            throw new BusinessException("Debe seleccionar una prestación médica.");
+            throw new BusinessException(
+                "Debe seleccionar una prestación médica.");
 
-        // Calculamos los importes desde el servidor.
         var pricing = await _pricingService.CalculateAsync(
             appointment.PatientId,
             appointment.MedicalServiceId.Value,
             appointment.AppointmentDate);
 
-        // La autorización debe estar disponible antes de emitir la factura.
         if (pricing.RequiresAuthorization &&
             string.IsNullOrWhiteSpace(authorizationNumber))
         {
@@ -57,13 +57,11 @@ public class AppointmentBookingService : IAppointmentBookingService
             await _context.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable);
 
-        // Creamos el turno dentro de la transacción compartida.
         var createdAppointment =
             await _appointmentService.CreateWithinTransactionAsync(
                 appointment,
                 changedByUserId);
 
-        // Recuperamos la afiliación principal vigente en la fecha del turno.
         var affiliation = await _context.PatientAffiliations
             .Where(a =>
                 a.PatientId == appointment.PatientId &&
@@ -77,8 +75,6 @@ public class AppointmentBookingService : IAppointmentBookingService
             .OrderByDescending(a => a.ValidFrom)
             .FirstOrDefaultAsync();
 
-        // La factura se emite con fecha actual.
-        // La prestación conserva la fecha futura del turno.
         var invoice = new Invoice
         {
             PatientId = appointment.PatientId,
@@ -92,15 +88,42 @@ public class AppointmentBookingService : IAppointmentBookingService
                     MedicalServiceId = appointment.MedicalServiceId.Value,
                     AppointmentId = createdAppointment.Id,
                     ServiceDate = appointment.AppointmentDate,
-                    AuthorizationNumber = string.IsNullOrWhiteSpace(authorizationNumber)
-                        ? null
-                        : authorizationNumber.Trim(),
+                    AuthorizationNumber =
+                        string.IsNullOrWhiteSpace(authorizationNumber)
+                            ? null
+                            : authorizationNumber.Trim(),
                     Quantity = 1
                 }
             }
         };
 
-        var createdInvoice = await _invoiceService.CreateAsync(invoice);
+        var createdInvoice =
+            await _invoiceService.CreateAsync(invoice);
+
+        // La cobertura del 100 % no requiere un pago.
+        // El turno pasa directamente a espera de atención.
+        if (pricing.PatientAmount == 0m)
+        {
+            var now = DateTime.UtcNow;
+
+            createdAppointment.Status = AppointmentStatus.Waiting;
+            createdAppointment.UpdatedAt = now;
+
+            // No existe saldo a cargo del paciente.
+            createdInvoice.Status = InvoiceStatus.Paid;
+
+            _context.AppointmentHistories.Add(
+                new AppointmentHistory
+                {
+                    AppointmentId = createdAppointment.Id,
+                    Description =
+                        "Paciente presente. Cobertura del 100 %, sin copago. Turno en espera de atención.",
+                    ChangedAt = now,
+                    ChangedByUserId = changedByUserId
+                });
+
+            await _context.SaveChangesAsync();
+        }
 
         await transaction.CommitAsync();
 

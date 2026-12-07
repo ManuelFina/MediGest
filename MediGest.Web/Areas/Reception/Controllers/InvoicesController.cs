@@ -7,6 +7,7 @@ using MediGest.Web.ViewModels.Invoices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
 
 namespace MediGest.Web.Areas.Reception.Controllers;
 
@@ -275,6 +276,7 @@ public class InvoicesController : Controller
         return View(viewModel);
     }
 
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RegisterPayment(
@@ -306,7 +308,6 @@ public class InvoicesController : Controller
         }
 
         var paidAmount = invoice.Payments.Sum(p => p.Amount);
-
         var pendingAmount = invoice.PatientAmount - paidAmount;
 
         if (pendingAmount <= 0)
@@ -319,14 +320,19 @@ public class InvoicesController : Controller
                 new { id = invoice.Id });
         }
 
+        var userId = User.FindFirstValue(
+            System.Security.Claims.ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Forbid();
+        }
+
         var payment = new Payment
         {
             InvoiceId = invoice.Id,
             PaymentDate = viewModel.PaymentDate,
-
-            // El importe se calcula desde la factura en el servidor.
             Amount = pendingAmount,
-
             Method = viewModel.Method,
             Reference = viewModel.Reference,
             Notes = viewModel.Notes
@@ -334,10 +340,10 @@ public class InvoicesController : Controller
 
         try
         {
-            await _paymentService.RegisterAsync(payment);
+            await _paymentService.RegisterAsync(payment, userId);
 
             TempData["Success"] =
-                "El pago fue registrado correctamente. La factura está pagada.";
+                "Pago registrado correctamente. La factura está pagada y, si corresponde, el turno quedó confirmado.";
 
             return RedirectToAction(
                 nameof(Details),
@@ -345,13 +351,16 @@ public class InvoicesController : Controller
         }
         catch (BusinessException exception)
         {
-            ModelState.AddModelError(string.Empty, exception.Message);
+            ModelState.AddModelError(
+                string.Empty,
+                exception.Message);
 
             await LoadPaymentFormDataAsync(viewModel);
 
             return View(viewModel);
         }
     }
+
 
     [HttpPost]
     [ValidateAntiForgeryToken]

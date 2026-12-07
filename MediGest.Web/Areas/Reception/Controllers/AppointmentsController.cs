@@ -100,16 +100,17 @@ public class AppointmentsController : Controller
         return View(viewModel);
     }
 
-    // GET: Reception/Appointments/Create
     [HttpGet]
     public async Task<IActionResult> Create(
         int? professionalId,
+        int? medicalServiceId,
         DateOnly? appointmentDate,
         TimeOnly? startTime)
     {
         var viewModel = new AppointmentFormViewModel
         {
             ProfessionalId = professionalId ?? 0,
+            MedicalServiceId = medicalServiceId,
             AppointmentDate = appointmentDate ??
                 DateOnly.FromDateTime(DateTime.Today),
             StartTime = startTime ?? default,
@@ -197,40 +198,44 @@ public class AppointmentsController : Controller
         }));
     }
 
-    // GET: Reception/Appointments/GetMedicalServices
+    // GET: Reception/Appointments/GetProfessionalsByMedicalService
     [HttpGet]
-    public async Task<IActionResult> GetMedicalServices(int professionalId)
+    public async Task<IActionResult> GetProfessionalsByMedicalService(
+        int medicalServiceId)
     {
-        if (professionalId <= 0)
-        {
-            return Json(Array.Empty<object>());
-        }
-
-        var professionals = await _professionalService.GetAllAsync();
-
-        var professional = professionals.FirstOrDefault(p =>
-            p.Id == professionalId &&
-            p.IsActive);
-
-        if (professional is null)
+        if (medicalServiceId <= 0)
         {
             return Json(Array.Empty<object>());
         }
 
         var medicalServices = await _medicalService.GetActiveAsync();
 
-        var availableServices = medicalServices
-            .Where(service =>
-                service.SpecialtyId == professional.SpecialtyId)
-            .OrderBy(service => service.Name)
-            .Select(service => new
+        var medicalService = medicalServices.FirstOrDefault(service =>
+            service.Id == medicalServiceId);
+
+        if (medicalService is null)
+        {
+            return Json(Array.Empty<object>());
+        }
+
+        var professionals = await _professionalService.GetAllAsync();
+
+        var availableProfessionals = professionals
+            .Where(professional =>
+                professional.IsActive &&
+                professional.SpecialtyId == medicalService.SpecialtyId)
+            .OrderBy(professional => professional.ApplicationUser.LastName)
+            .ThenBy(professional => professional.ApplicationUser.FirstName)
+            .Select(professional => new
             {
-                value = service.Id.ToString(),
-                text = $"{service.Name} - ${service.PrivatePrice:N2}"
+                value = professional.Id.ToString(),
+                text =
+                    $"{professional.ApplicationUser.LastName}, " +
+                    $"{professional.ApplicationUser.FirstName}"
             })
             .ToList();
 
-        return Json(availableServices);
+        return Json(availableProfessionals);
     }
 
     // GET: Reception/Appointments/CalculatePrice
@@ -307,7 +312,7 @@ public class AppointmentsController : Controller
                     Description = h.Description,
                     ChangedAt = h.ChangedAt,
                     ChangedByUserName =
-                        h.ChangedByUser.UserName ?? "Usuario desconocido"
+                    h.ChangedByUser?.UserName ?? "Sistema"
                 })
                 .ToList()
         };
@@ -516,27 +521,69 @@ public class AppointmentsController : Controller
         var patients = await _patientService.GetAllAsync();
 
         var professionals = (await _professionalService.GetAllAsync())
-            .Where(p => p.IsActive)
+            .Where(professional => professional.IsActive)
+            .ToList();
+
+        var medicalServices = (await _medicalService.GetActiveAsync())
+            .OrderBy(service => service.Name)
             .ToList();
 
         viewModel.AvailablePatients = patients
-            .Where(p => p.IsActive)
-            .Select(p => new SelectListItem
+            .Where(patient => patient.IsActive)
+            .Select(patient => new SelectListItem
             {
-                Value = p.Id.ToString(),
-                Text = $"{p.LastName}, {p.FirstName}"
+                Value = patient.Id.ToString(),
+                Text = $"{patient.LastName}, {patient.FirstName}"
             })
             .ToList();
 
-        viewModel.AvailableProfessionals = professionals
-            .Select(p => new SelectListItem
+        viewModel.AvailableMedicalServices = medicalServices
+            .Select(service => new SelectListItem
             {
-                Value = p.Id.ToString(),
-                Text =
-                    $"{p.ApplicationUser.LastName}, " +
-                    $"{p.ApplicationUser.FirstName}"
+                Value = service.Id.ToString(),
+                Text = $"{service.Name} - ${service.PrivatePrice:N2}"
             })
             .ToList();
+
+        var selectedService = medicalServices.FirstOrDefault(service =>
+            service.Id == viewModel.MedicalServiceId);
+
+        if (selectedService is not null)
+        {
+            viewModel.AvailableProfessionals = professionals
+                .Where(professional =>
+                    professional.SpecialtyId == selectedService.SpecialtyId)
+                .OrderBy(professional => professional.ApplicationUser.LastName)
+                .ThenBy(professional => professional.ApplicationUser.FirstName)
+                .Select(professional => new SelectListItem
+                {
+                    Value = professional.Id.ToString(),
+                    Text =
+                        $"{professional.ApplicationUser.LastName}, " +
+                        $"{professional.ApplicationUser.FirstName}"
+                })
+                .ToList();
+        }
+        else if (viewModel.ProfessionalId > 0)
+        {
+            // Conserva el profesional cuando se llega desde un horario de agenda.
+            viewModel.AvailableProfessionals = professionals
+                .Where(professional =>
+                    professional.Id == viewModel.ProfessionalId)
+                .Select(professional => new SelectListItem
+                {
+                    Value = professional.Id.ToString(),
+                    Text =
+                        $"{professional.ApplicationUser.LastName}, " +
+                        $"{professional.ApplicationUser.FirstName}"
+                })
+                .ToList();
+        }
+        else
+        {
+            viewModel.AvailableProfessionals =
+                new List<SelectListItem>();
+        }
 
         viewModel.AvailableSlots = new List<SelectListItem>();
 
@@ -555,30 +602,7 @@ public class AppointmentsController : Controller
                 })
                 .ToList();
         }
-
-        viewModel.AvailableMedicalServices =
-            new List<SelectListItem>();
-
-        var selectedProfessional = professionals.FirstOrDefault(p =>
-            p.Id == viewModel.ProfessionalId);
-
-        if (selectedProfessional is not null)
-        {
-            var medicalServices = await _medicalService.GetActiveAsync();
-
-            viewModel.AvailableMedicalServices = medicalServices
-                .Where(service =>
-                    service.SpecialtyId == selectedProfessional.SpecialtyId)
-                .OrderBy(service => service.Name)
-                .Select(service => new SelectListItem
-                {
-                    Value = service.Id.ToString(),
-                    Text = $"{service.Name} - ${service.PrivatePrice:N2}"
-                })
-                .ToList();
-        }
     }
-
     private async Task LoadRescheduleSlotsAsync(
         RescheduleAppointmentViewModel viewModel)
     {

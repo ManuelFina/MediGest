@@ -15,22 +15,23 @@
     };
 
     var halfHourRows = (Model.EndHour - Model.StartHour) * 2;
-    var trackHeight = halfHourRows * 45;
+    var trackHeight = halfHourRows * 48;
 }
 
+@section Styles {
 <style>
     .medigest-calendar {
         color: #263b59;
-        padding: 8px 0 25px;
+        padding: 8px 0 30px;
     }
 
     .medigest-calendar .page-heading {
         display: flex;
-        justify-content: space-between;
         align-items: center;
+        justify-content: space-between;
         gap: 20px;
         flex-wrap: wrap;
-        margin-bottom: 25px;
+        margin-bottom: 24px;
     }
 
     .medigest-calendar .heading-title {
@@ -40,28 +41,29 @@
     }
 
     .medigest-calendar .heading-icon {
-        width: 54px;
-        height: 54px;
+        width: 52px;
+        height: 52px;
         display: flex;
         align-items: center;
         justify-content: center;
         background: #eaf2ff;
         color: #2674ed;
         border-radius: 14px;
-        font-size: 1.6rem;
+        font-size: 1.5rem;
     }
 
     .medigest-calendar h2 {
         color: #263b59;
-        font-size: 1.55rem;
+        font-size: 1.5rem;
         font-weight: 750;
         margin: 0;
+        letter-spacing: -.4px;
     }
 
     .medigest-calendar .heading-subtitle {
-        color: #7b8ba5;
+        color: #8492a6;
         margin: 5px 0 0;
-        font-size: .88rem;
+        font-size: .87rem;
     }
 
     .medigest-calendar .heading-actions {
@@ -78,59 +80,94 @@
         gap: 7px;
         padding: 9px 14px;
         border-radius: 9px;
-        border: 1px solid #e2e9f2;
+        border: 1px solid #e3eaf3;
         background: #fff;
         color: #526783;
         text-decoration: none;
-        font-size: .82rem;
+        font-size: .81rem;
         font-weight: 600;
         transition: .2s;
     }
 
     .medigest-calendar .action-button:hover {
-        background: #f5f8ff;
+        background: #f4f8ff;
         border-color: #cbdcf8;
         color: #2674ed;
     }
 
-    /* Calendario a ancho completo */
+    .medigest-calendar .action-button.today-button {
+        background: #2674ed;
+        border-color: #2674ed;
+        color: #fff;
+    }
+
+    .medigest-calendar .action-button.today-button:hover {
+        background: #1d62ce;
+        border-color: #1d62ce;
+        color: #fff;
+    }
+
+    /* DISTRIBUCIÓN PRINCIPAL */
+
     .medigest-calendar .calendar-layout {
-        display: block;
-        width: 100%;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 205px;
+        align-items: start;
+        gap: 16px;
     }
 
-    .medigest-calendar .calendar-main {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .medigest-calendar .calendar-card,
-    .medigest-calendar .legend-card {
-        background: #fff;
-        border: 1px solid #e8edf4;
-        border-radius: 13px;
-        box-shadow: 0 3px 12px rgba(35, 57, 88, .045);
-    }
+    /* CALENDARIO */
 
     .medigest-calendar .calendar-card {
+        min-width: 0;
+        background: #fff;
+        border: 1px solid #e8edf4;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(35, 57, 88, .045);
         overflow: hidden;
     }
 
     .medigest-calendar .week-toolbar {
-        min-height: 65px;
-        padding: 14px 19px;
+        min-height: 72px;
+        padding: 15px 20px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 15px;
         border-bottom: 1px solid #edf0f5;
         flex-wrap: wrap;
     }
 
+    .medigest-calendar .week-information {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+    }
+
+    .medigest-calendar .week-icon {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #f1f6ff;
+        color: #2674ed;
+        font-size: 1rem;
+    }
+
     .medigest-calendar .week-title {
         color: #344b6b;
-        font-size: .91rem;
-        font-weight: 700;
+        font-size: .9rem;
+        font-weight: 750;
+    }
+
+    .medigest-calendar .week-caption {
+        display: block;
+        margin-top: 3px;
+        color: #98a4b5;
+        font-size: .72rem;
+        font-weight: 500;
     }
 
     .medigest-calendar .week-navigation {
@@ -140,12 +177,12 @@
     }
 
     .medigest-calendar .week-navigation a {
-        width: 33px;
-        height: 33px;
+        width: 35px;
+        height: 35px;
         display: flex;
         justify-content: center;
         align-items: center;
-        border-radius: 8px;
+        border-radius: 9px;
         background: #f5f7fb;
         color: #526783;
         text-decoration: none;
@@ -164,46 +201,52 @@
     }
 
     .medigest-calendar .calendar-grid {
-        min-width: 850px;
+        min-width: 900px;
         display: grid;
-        grid-template-columns: 62px repeat(7, minmax(0, 1fr));
+        grid-template-columns: 65px repeat(7, minmax(0, 1fr));
     }
 
     .medigest-calendar .day-header {
-        min-height: 65px;
+        min-height: 76px;
         text-align: center;
-        padding: 11px 3px;
+        padding: 14px 3px;
         border-bottom: 1px solid #edf0f5;
         border-left: 1px solid #edf0f5;
         background: #fff;
+        transition: background .2s;
+    }
+
+    .medigest-calendar .day-header:first-child {
+        border-left: 0;
     }
 
     .medigest-calendar .day-header .day-name {
-        color: #96a4b7;
-        font-size: .66rem;
+        color: #9aa7b8;
+        font-size: .65rem;
         font-weight: 750;
+        letter-spacing: .6px;
     }
 
     .medigest-calendar .day-header .day-number {
         color: #344b6b;
-        font-size: .98rem;
+        font-size: 1rem;
         font-weight: 750;
-        margin-top: 4px;
+        margin-top: 7px;
     }
 
     .medigest-calendar .day-header.selected {
-        background: #f1f6ff;
+        background: #f3f7ff;
     }
 
     .medigest-calendar .day-header.selected .day-number {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 27px;
-        height: 27px;
-        border-radius: 8px;
+        width: 29px;
+        height: 29px;
+        border-radius: 9px;
         background: #2674ed;
-        color: white;
+        color: #fff;
     }
 
     .medigest-calendar .day-header.today:not(.selected) .day-number {
@@ -213,14 +256,15 @@
     .medigest-calendar .time-axis {
         height: @(trackHeight)px;
         display: grid;
-        grid-template-rows: repeat(@(halfHourRows), 45px);
+        grid-template-rows: repeat(@(halfHourRows), 48px);
+        background: #fbfcfe;
     }
 
     .medigest-calendar .time-label {
-        color: #96a4b7;
-        font-size: .67rem;
+        color: #98a5b7;
+        font-size: .66rem;
         text-align: right;
-        padding-right: 8px;
+        padding-right: 9px;
         transform: translateY(-7px);
     }
 
@@ -228,29 +272,44 @@
         height: @(trackHeight)px;
         position: relative;
         border-left: 1px solid #edf0f5;
+        background-color: #fff;
         background-image: repeating-linear-gradient(
             to bottom,
             transparent 0,
-            transparent 44px,
-            #edf0f5 44px,
-            #edf0f5 45px
+            transparent 47px,
+            #edf0f5 47px,
+            #edf0f5 48px
         );
     }
 
-    /* Turnos */
+    /* TURNOS */
+
     .medigest-calendar .calendar-event {
         position: absolute;
-        left: 3px;
-        right: 3px;
-        min-height: 32px;
-        padding: 6px;
-        border-radius: 6px;
+        left: 4px;
+        right: 4px;
+        min-height: 34px;
+        padding: 7px 7px 6px;
+        border-radius: 7px;
         overflow: hidden;
         z-index: 2;
-        font-size: .67rem;
+        font-size: .68rem;
         line-height: 1.3;
         border-left: 3px solid;
-        cursor: default;
+        cursor: pointer;
+        transition: filter .2s, box-shadow .2s, transform .2s;
+    }
+
+    .medigest-calendar .calendar-event:hover {
+        filter: brightness(.97);
+        box-shadow: 0 3px 9px rgba(35, 57, 88, .13);
+        transform: translateY(-1px);
+        z-index: 5;
+    }
+
+    .medigest-calendar .calendar-event:focus-visible {
+        outline: 2px solid #2674ed;
+        outline-offset: 2px;
     }
 
     .medigest-calendar .calendar-event strong {
@@ -265,11 +324,12 @@
     .medigest-calendar .calendar-event small {
         display: block;
         font-size: .63rem;
-        margin-top: 3px;
+        margin-top: 4px;
+        opacity: .85;
     }
 
     .medigest-calendar .event-pending {
-        background: #fff7e6;
+        background: #fff7e8;
         border-color: #e9a326;
         color: #95620d;
     }
@@ -304,31 +364,191 @@
         color: #46566d;
     }
 
-    /* Referencias */
+    /* LEYENDA LATERAL */
+
     .medigest-calendar .legend-card {
-        margin-top: 14px;
-        padding: 14px 18px;
+        background: #fff;
+        border: 1px solid #e8edf4;
+        border-radius: 14px;
+        padding: 19px 16px;
+        box-shadow: 0 4px 16px rgba(35, 57, 88, .045);
+    }
+
+    .medigest-calendar .legend-heading {
         display: flex;
         align-items: center;
-        gap: 18px;
-        flex-wrap: wrap;
+        gap: 9px;
+        padding-bottom: 15px;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .medigest-calendar .legend-heading-icon {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f6ff;
+        color: #2674ed;
+        border-radius: 9px;
+        font-size: .9rem;
+    }
+
+    .medigest-calendar .legend-title {
+        color: #344b6b;
+        font-size: .82rem;
+        font-weight: 750;
+        margin: 0;
+    }
+
+    .medigest-calendar .legend-subtitle {
+        color: #98a4b5;
+        font-size: .68rem;
+        margin: 3px 0 0;
+    }
+
+    .medigest-calendar .legend-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
     }
 
     .medigest-calendar .legend-item {
         display: flex;
         align-items: center;
-        gap: 7px;
-        color: #73839b;
+        gap: 10px;
+        color: #64758d;
         font-size: .76rem;
+        font-weight: 600;
     }
 
-    .medigest-calendar .legend-dot {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
+    .medigest-calendar .legend-color {
+        width: 11px;
+        height: 29px;
+        border-radius: 4px;
+        flex-shrink: 0;
+        border-left: 3px solid;
     }
 
-    @@media (max-width: 560px) {
+    .medigest-calendar .legend-pending {
+        background: #fff7e8;
+        border-color: #e9a326;
+    }
+
+    .medigest-calendar .legend-confirmed {
+        background: #edf4ff;
+        border-color: #4385f5;
+    }
+
+    .medigest-calendar .legend-waiting {
+        background: #e8f8fc;
+        border-color: #20a5c4;
+    }
+
+    .medigest-calendar .legend-cancelled {
+        background: #fff0f1;
+        border-color: #e66b7d;
+    }
+
+    .medigest-calendar .legend-completed {
+        background: #eaf8f0;
+        border-color: #35a970;
+    }
+
+    .medigest-calendar .legend-absent {
+        background: #f0f2f5;
+        border-color: #8292a9;
+    }
+
+    /* MODAL */
+
+    #appointmentModal .modal-content {
+        border: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 12px 35px rgba(30, 48, 75, .15);
+    }
+
+    #appointmentModal .modal-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    #appointmentModal .modal-title {
+        color: #263b59;
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    #appointmentModal .modal-body {
+        padding: 22px;
+    }
+
+    #appointmentModal .form-label {
+        color: #7b8ba5;
+        font-size: .76rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    #appointmentModal .form-control {
+        border-radius: 9px;
+        border-color: #dfe6ef;
+    }
+
+    #appointmentModal .form-control:focus {
+        border-color: #8bb5fa;
+        box-shadow: 0 0 0 .2rem rgba(38, 116, 237, .1);
+    }
+
+    /* RESPONSIVE */
+
+    @@media (max-width: 1100px) {
+        .medigest-calendar .calendar-layout {
+            grid-template-columns: minmax(0, 1fr) 175px;
+            gap: 12px;
+        }
+
+        .medigest-calendar .legend-card {
+            padding: 16px 12px;
+        }
+    }
+
+    @@media (max-width: 900px) {
+        .medigest-calendar .calendar-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .medigest-calendar .legend-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .medigest-calendar .legend-heading {
+            padding: 0;
+            margin: 0;
+            border: 0;
+        }
+
+        .medigest-calendar .legend-list {
+            flex-direction: row;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 13px 18px;
+        }
+
+        .medigest-calendar .legend-color {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            border: 0;
+        }
+    }
+
+    @@media (max-width: 768px) {
         .medigest-calendar .page-heading {
             align-items: flex-start;
         }
@@ -341,15 +561,38 @@
             flex: 1;
         }
 
+        .medigest-calendar .legend-card {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .medigest-calendar h2 {
+            font-size: 1.25rem;
+        }
+
+        .medigest-calendar .heading-icon {
+            width: 45px;
+            height: 45px;
+            font-size: 1.3rem;
+        }
+
         .medigest-calendar .week-toolbar {
             align-items: flex-start;
         }
+
+        .medigest-calendar .legend-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%;
+        }
     }
 </style>
+}
 
 <div class="medigest-calendar">
 
-    <!-- ENCABEZADO -->
     <div class="page-heading">
         <div class="heading-title">
             <div class="heading-icon">
@@ -359,7 +602,7 @@
             <div>
                 <h2>Agenda de turnos</h2>
                 <p class="heading-subtitle">
-                    Consulta de turnos y disponibilidad del consultorio.
+                    Consultá los turnos y la disponibilidad del consultorio.
                 </p>
             </div>
         </div>
@@ -367,7 +610,7 @@
         <div class="heading-actions">
             <a asp-action="Index"
                asp-route-date="@today.ToString("yyyy-MM-dd")"
-               class="action-button">
+               class="action-button today-button">
                 <i class="bi bi-calendar-check"></i>
                 Hoy
             </a>
@@ -376,197 +619,395 @@
                asp-route-date="@previousWeek.ToString("yyyy-MM-dd")"
                class="action-button">
                 <i class="bi bi-chevron-left"></i>
-                Semana anterior
+                Anterior
             </a>
 
             <a asp-action="Index"
                asp-route-date="@nextWeek.ToString("yyyy-MM-dd")"
                class="action-button">
+                Siguiente
                 <i class="bi bi-chevron-right"></i>
-                Semana siguiente
             </a>
         </div>
     </div>
 
-    <!-- CALENDARIO -->
     <div class="calendar-layout">
-        <main class="calendar-main">
 
-            <div class="calendar-card">
+        <!-- CALENDARIO -->
+        <div class="calendar-card">
 
-                <div class="week-toolbar">
-                    <div class="week-title">
-                        <i class="bi bi-calendar3 me-2 text-primary"></i>
-                        @Model.WeekStartDate.ToString("dd/MM/yyyy")
-                        -
-                        @Model.WeekEndDate.ToString("dd/MM/yyyy")
+            <div class="week-toolbar">
+                <div class="week-information">
+                    <div class="week-icon">
+                        <i class="bi bi-calendar3"></i>
                     </div>
 
-                    <div class="week-navigation">
-                        <a asp-action="Index"
-                           asp-route-date="@previousWeek.ToString("yyyy-MM-dd")"
-                           title="Semana anterior">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
+                    <div>
+                        <div class="week-title">
+                            @Model.WeekStartDate.ToString("dd/MM/yyyy")
+                            -
+                            @Model.WeekEndDate.ToString("dd/MM/yyyy")
+                        </div>
 
-                        <a asp-action="Index"
-                           asp-route-date="@today.ToString("yyyy-MM-dd")"
-                           title="Ir a hoy">
-                            <i class="bi bi-calendar-day"></i>
-                        </a>
-
-                        <a asp-action="Index"
-                           asp-route-date="@nextWeek.ToString("yyyy-MM-dd")"
-                           title="Semana siguiente">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
+                        <span class="week-caption">
+                            Vista semanal de turnos
+                        </span>
                     </div>
                 </div>
 
-                <div class="calendar-scroll">
-                    <div class="calendar-grid">
+                <div class="week-navigation">
+                    <a asp-action="Index"
+                       asp-route-date="@previousWeek.ToString("yyyy-MM-dd")"
+                       title="Semana anterior">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
 
-                        <!-- ENCABEZADO DE HORA -->
-                        <div class="day-header">
-                            <div class="day-name">HORA</div>
-                        </div>
+                    <a asp-action="Index"
+                       asp-route-date="@today.ToString("yyyy-MM-dd")"
+                       title="Ir a hoy">
+                        <i class="bi bi-calendar-day"></i>
+                    </a>
 
-                        <!-- DÍAS -->
-                        @for (var i = 0; i < Model.WeekDays.Count(); i++)
-                        {
-                            var day = Model.WeekDays.ElementAt(i);
-                            var headerClass = "day-header";
-
-                            if (day == Model.SelectedDate)
-                            {
-                                headerClass += " selected";
-                            }
-
-                            if (day == today)
-                            {
-                                headerClass += " today";
-                            }
-
-                            <div class="@headerClass">
-                                <div class="day-name">@weekDayNames[i]</div>
-                                <div class="day-number">@day.Day</div>
-                            </div>
-                        }
-
-                        <!-- EJE DE HORARIOS -->
-                        <div class="time-axis">
-                            @for (var i = 0; i < halfHourRows; i++)
-                            {
-                                if (i % 2 == 0)
-                                {
-                                    <div class="time-label">
-                                        @(TimeOnly.FromTimeSpan(
-                                            TimeSpan.FromHours(Model.StartHour + i / 2))
-                                            .ToString("HH:mm"))
-                                    </div>
-                                }
-                                else
-                                {
-                                    <div></div>
-                                }
-                            }
-                        </div>
-
-                        <!-- COLUMNAS DE DÍAS -->
-                        @foreach (var day in Model.WeekDays)
-                        {
-                            <div class="day-track">
-
-                                @foreach (var appointment in Model.Appointments
-                                    .Where(a => a.AppointmentDate == day)
-                                    .OrderBy(a => a.StartTime))
-                                {
-                                    var startMinutes =
-                                        appointment.StartTime.Hour * 60 +
-                                        appointment.StartTime.Minute -
-                                        Model.StartHour * 60;
-
-                                    var durationMinutes =
-                                        (appointment.EndTime.Hour * 60 +
-                                         appointment.EndTime.Minute) -
-                                        (appointment.StartTime.Hour * 60 +
-                                         appointment.StartTime.Minute);
-
-                                    var top = startMinutes * 45.0 / 30.0;
-
-                                    var height = Math.Max(
-                                        32,
-                                        durationMinutes * 45.0 / 30.0 - 4);
-
-                                    var eventClass = appointment.Status switch
-                                    {
-                                        AppointmentStatus.Pending => "event-pending",
-                                        AppointmentStatus.Confirmed => "event-confirmed",
-                                        AppointmentStatus.Waiting => "event-waiting",
-                                        AppointmentStatus.Cancelled => "event-cancelled",
-                                        AppointmentStatus.Completed => "event-completed",
-                                        AppointmentStatus.NoShow => "event-absent",
-                                        _ => "event-confirmed"
-                                    };
-
-                                    <div class="calendar-event @eventClass"
-                                         style="top:@(top)px; height:@(height)px;"
-                                         title="@appointment.Patient.LastName, @appointment.Patient.FirstName">
-
-                                        <strong>
-                                            @appointment.Patient.LastName,
-                                            @appointment.Patient.FirstName
-                                        </strong>
-
-                                        <small>
-                                            @appointment.StartTime.ToString("HH:mm")
-                                            -
-                                            @appointment.EndTime.ToString("HH:mm")
-                                        </small>
-
-                                    </div>
-                                }
-
-                            </div>
-                        }
-
-                    </div>
+                    <a asp-action="Index"
+                       asp-route-date="@nextWeek.ToString("yyyy-MM-dd")"
+                       title="Semana siguiente">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
                 </div>
             </div>
 
-            <!-- REFERENCIAS -->
-            <div class="legend-card">
-                <span class="legend-item">
-                    <span class="legend-dot" style="background:#e9a326;"></span>
-                    Pendiente
-                </span>
+            <div class="calendar-scroll">
+                <div class="calendar-grid">
 
-                <span class="legend-item">
-                    <span class="legend-dot" style="background:#4385f5;"></span>
+                    <div class="day-header">
+                        <div class="day-name">HORA</div>
+                    </div>
+
+                    @for (var i = 0; i < Model.WeekDays.Count(); i++)
+                    {
+                        var day = Model.WeekDays.ElementAt(i);
+                        var headerClass = "day-header";
+
+                        if (day == Model.SelectedDate)
+                        {
+                            headerClass += " selected";
+                        }
+
+                        if (day == today)
+                        {
+                            headerClass += " today";
+                        }
+
+                        <div class="@headerClass">
+                            <div class="day-name">@weekDayNames[i]</div>
+                            <div class="day-number">@day.Day</div>
+                        </div>
+                    }
+
+                    <div class="time-axis">
+                        @for (var i = 0; i < halfHourRows; i++)
+                        {
+                            if (i % 2 == 0)
+                            {
+                                <div class="time-label">
+                                    @(TimeOnly.FromTimeSpan(
+                                        TimeSpan.FromHours(Model.StartHour + i / 2))
+                                        .ToString("HH:mm"))
+                                </div>
+                            }
+                            else
+                            {
+                                <div></div>
+                            }
+                        }
+                    </div>
+
+                    @foreach (var day in Model.WeekDays)
+                    {
+                        <div class="day-track">
+                            @foreach (var appointment in Model.Appointments
+                                .Where(a => a.AppointmentDate == day)
+                                .OrderBy(a => a.StartTime))
+                            {
+                                var startMinutes =
+                                    appointment.StartTime.Hour * 60 +
+                                    appointment.StartTime.Minute -
+                                    Model.StartHour * 60;
+
+                                var durationMinutes =
+                                    (appointment.EndTime.Hour * 60 +
+                                     appointment.EndTime.Minute) -
+                                    (appointment.StartTime.Hour * 60 +
+                                     appointment.StartTime.Minute);
+
+                                var top = startMinutes * 48.0 / 30.0;
+
+                                var height = Math.Max(
+                                    34,
+                                    durationMinutes * 48.0 / 30.0 - 4);
+
+                                var eventClass = appointment.Status switch
+                                {
+                                    AppointmentStatus.Pending => "event-pending",
+                                    AppointmentStatus.Confirmed => "event-confirmed",
+                                    AppointmentStatus.Waiting => "event-waiting",
+                                    AppointmentStatus.Cancelled => "event-cancelled",
+                                    AppointmentStatus.Completed => "event-completed",
+                                    AppointmentStatus.NoShow => "event-absent",
+                                    _ => "event-confirmed"
+                                };
+
+                                <div class="calendar-event @eventClass"
+                                     style="top:@(top)px; height:@(height)px;"
+                                     title="@appointment.Patient.LastName, @appointment.Patient.FirstName"
+                                     role="button"
+                                     tabindex="0"
+                                     data-id="@appointment.Id"
+                                     data-patient="@($"{appointment.Patient.LastName}, {appointment.Patient.FirstName}")"
+                                     data-time="@($"{appointment.StartTime:HH:mm} - {appointment.EndTime:HH:mm}")"
+                                     data-status="@appointment.Status"
+                                     data-can-cancel="@(appointment.Status == AppointmentStatus.Pending ? "true" : "false")">
+
+                                    <strong>
+                                        @appointment.Patient.LastName,
+                                        @appointment.Patient.FirstName
+                                    </strong>
+
+                                    <small>
+                                        @appointment.StartTime.ToString("HH:mm")
+                                        -
+                                        @appointment.EndTime.ToString("HH:mm")
+                                    </small>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- LEYENDA LATERAL -->
+        <aside class="legend-card">
+
+            <div class="legend-heading">
+                <div class="legend-heading-icon">
+                    <i class="bi bi-palette"></i>
+                </div>
+
+                <div>
+                    <h3 class="legend-title">Estados</h3>
+                    <p class="legend-subtitle">Referencias de colores</p>
+                </div>
+            </div>
+
+            <div class="legend-list">
+
+                <div class="legend-item">
+                    <span class="legend-color legend-pending"></span>
+                    Pendiente de pago
+                </div>
+
+                <div class="legend-item">
+                    <span class="legend-color legend-confirmed"></span>
                     Confirmado
-                </span>
+                </div>
 
-                <span class="legend-item">
-                    <span class="legend-dot" style="background:#20a5c4;"></span>
+                <div class="legend-item">
+                    <span class="legend-color legend-waiting"></span>
                     En espera
-                </span>
+                </div>
 
-                <span class="legend-item">
-                    <span class="legend-dot" style="background:#e66b7d;"></span>
+                <div class="legend-item">
+                    <span class="legend-color legend-cancelled"></span>
                     Cancelado
-                </span>
+                </div>
 
-                <span class="legend-item">
-                    <span class="legend-dot" style="background:#35a970;"></span>
+                <div class="legend-item">
+                    <span class="legend-color legend-completed"></span>
                     Completado
-                </span>
+                </div>
 
-                <span class="legend-item">
-                    <span class="legend-dot" style="background:#8292a9;"></span>
+                <div class="legend-item">
+                    <span class="legend-color legend-absent"></span>
                     Ausente
-                </span>
-            </div>
+                </div>
 
-        </main>
+            </div>
+        </aside>
+
     </div>
 </div>
+
+<!-- MODAL -->
+<div class="modal fade"
+     id="appointmentModal"
+     tabindex="-1"
+     aria-labelledby="appointmentModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="appointmentModalLabel">
+                    <i class="bi bi-calendar-event me-2 text-primary"></i>
+                    Detalle del turno
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Cerrar"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="mb-3">
+                    <label class="form-label">Paciente</label>
+                    <div class="fw-semibold" id="modalPatient"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Horario</label>
+                    <div class="fw-semibold" id="modalTime"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Estado</label>
+                    <div class="fw-semibold" id="modalStatus"></div>
+                </div>
+
+                <form id="cancelAppointmentForm"
+                      asp-area="Reception"
+                      asp-controller="Appointments"
+                      asp-action="Cancel"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="id"
+                           id="modalAppointmentId" />
+
+                    <div id="cancellationReasonContainer" class="mb-3">
+                        <label for="cancellationReason"
+                               class="form-label fw-semibold">
+                            Motivo de cancelación
+                        </label>
+
+                        <textarea class="form-control"
+                                  id="cancellationReason"
+                                  name="reason"
+                                  maxlength="300"
+                                  rows="3"
+                                  placeholder="Ingresá el motivo de la cancelación..."
+                                  required></textarea>
+
+                        <div class="form-text">
+                            El motivo quedará registrado en el historial del turno.
+                        </div>
+                    </div>
+
+                    <div id="cannotCancelMessage"
+                         class="alert alert-info d-none mb-3">
+                        Este turno no puede cancelarse porque ya no está pendiente de pago.
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button"
+                                class="btn btn-light"
+                                data-bs-dismiss="modal">
+                            Cerrar
+                        </button>
+
+                        <button type="submit"
+                                id="cancelAppointmentButton"
+                                class="btn btn-danger">
+                            <i class="bi bi-x-circle me-1"></i>
+                            Cancelar turno
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const modalElement = document.getElementById("appointmentModal");
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+        const form = document.getElementById("cancelAppointmentForm");
+        const cancelButton = document.getElementById("cancelAppointmentButton");
+        const reasonContainer = document.getElementById("cancellationReasonContainer");
+        const cannotCancelMessage = document.getElementById("cannotCancelMessage");
+        const reasonInput = document.getElementById("cancellationReason");
+
+        function openAppointment(event) {
+
+            const canCancel = event.dataset.canCancel === "true";
+
+            document.getElementById("modalAppointmentId").value =
+                event.dataset.id;
+
+            document.getElementById("modalPatient").textContent =
+                event.dataset.patient;
+
+            document.getElementById("modalTime").textContent =
+                event.dataset.time;
+
+            document.getElementById("modalStatus").textContent =
+                event.dataset.status;
+
+            reasonInput.value = "";
+
+            cancelButton.classList.toggle("d-none", !canCancel);
+            reasonContainer.classList.toggle("d-none", !canCancel);
+            cannotCancelMessage.classList.toggle("d-none", canCancel);
+
+            reasonInput.required = canCancel;
+
+            modal.show();
+        }
+
+        document.querySelectorAll(".calendar-event").forEach(event => {
+
+            event.addEventListener("click", function () {
+                openAppointment(event);
+            });
+
+            event.addEventListener("keydown", function (e) {
+
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openAppointment(event);
+                }
+
+            });
+        });
+
+        form.addEventListener("submit", function (e) {
+
+            const reason = reasonInput.value.trim();
+
+            if (!reason) {
+                e.preventDefault();
+                alert("El motivo de cancelación es obligatorio.");
+                reasonInput.focus();
+                return;
+            }
+
+            if (!confirm("¿Estás seguro de que querés cancelar este turno?")) {
+                e.preventDefault();
+            }
+        });
+
+        modalElement.addEventListener("hidden.bs.modal", function () {
+            form.reset();
+        });
+    });
+</script>
+}

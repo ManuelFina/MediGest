@@ -19,11 +19,10 @@ public class AppointmentHistory
 
     public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
 
-    [Required]
-    public string ChangedByUserId { get; set; } = string.Empty;
+    public string? ChangedByUserId { get; set; }
 
-    public ApplicationUser ChangedByUser { get; set; } = null!;
+    public ApplicationUser? ChangedByUser { get; set; }
 
     public ICollection<AppointmentHistory> History { get; set; }
-    = new List<AppointmentHistory>();
+        = new List<AppointmentHistory>();
 }
