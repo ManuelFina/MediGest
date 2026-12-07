@@ -59,6 +59,15 @@ public class HomeController : Controller
 
             dashboard.ReceptionistDashboard = receptionistDashboard;
         }
+        else if (User.IsInRole(ApplicationRoles.Doctor) && user != null)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            dashboard.DoctorAgenda =
+                await _agendaService.GetDoctorAgendaAsync(
+                    today,
+                    user.Id);
+        }
 
         return View(dashboard);
     }

@@ -90,7 +90,6 @@ namespace MediGest.Web.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("ChangedByUserId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Description")
@@ -107,6 +106,65 @@ namespace MediGest.Web.Data.Migrations
                     b.HasIndex("ChangedByUserId");
 
                     b.ToTable("AppointmentHistories");
+                });
+
+            modelBuilder.Entity("MediGest.Web.Models.Entities.ClinicalRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConsultationReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Diagnosis")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Observations")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProfessionalId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Symptoms")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Treatment")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("ProfessionalId");
+
+                    b.ToTable("ClinicalRecords", (string)null);
                 });
 
             modelBuilder.Entity("MediGest.Web.Models.Entities.HealthInsurance", b =>
@@ -593,6 +651,21 @@ namespace MediGest.Web.Data.Migrations
                     b.ToTable("Professionals");
                 });
 
+            modelBuilder.Entity("MediGest.Web.Models.Entities.ProfessionalMedicalService", b =>
+                {
+                    b.Property<int>("ProfessionalId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MedicalServiceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProfessionalId", "MedicalServiceId");
+
+                    b.HasIndex("MedicalServiceId");
+
+                    b.ToTable("ProfessionalMedicalServices", (string)null);
+                });
+
             modelBuilder.Entity("MediGest.Web.Models.Entities.ProfessionalSchedule", b =>
                 {
                     b.Property<int>("Id")
@@ -978,12 +1051,38 @@ namespace MediGest.Web.Data.Migrations
                     b.HasOne("MediGest.Web.Models.Identity.ApplicationUser", "ChangedByUser")
                         .WithMany()
                         .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("ChangedByUser");
+                });
+
+            modelBuilder.Entity("MediGest.Web.Models.Entities.ClinicalRecord", b =>
+                {
+                    b.HasOne("MediGest.Web.Models.Entities.Appointment", "Appointment")
+                        .WithOne()
+                        .HasForeignKey("MediGest.Web.Models.Entities.ClinicalRecord", "AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediGest.Web.Models.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediGest.Web.Models.Entities.Professional", "Professional")
+                        .WithMany()
+                        .HasForeignKey("ProfessionalId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Appointment");
 
-                    b.Navigation("ChangedByUser");
+                    b.Navigation("Patient");
+
+                    b.Navigation("Professional");
                 });
 
             modelBuilder.Entity("MediGest.Web.Models.Entities.HealthPlan", b =>
@@ -1128,6 +1227,25 @@ namespace MediGest.Web.Data.Migrations
                     b.Navigation("Specialty");
                 });
 
+            modelBuilder.Entity("MediGest.Web.Models.Entities.ProfessionalMedicalService", b =>
+                {
+                    b.HasOne("MediGest.Web.Models.Entities.MedicalService", "MedicalService")
+                        .WithMany("Professionals")
+                        .HasForeignKey("MedicalServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediGest.Web.Models.Entities.Professional", "Professional")
+                        .WithMany("MedicalServices")
+                        .HasForeignKey("ProfessionalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MedicalService");
+
+                    b.Navigation("Professional");
+                });
+
             modelBuilder.Entity("MediGest.Web.Models.Entities.ProfessionalSchedule", b =>
                 {
                     b.HasOne("MediGest.Web.Models.Entities.Professional", "Professional")
@@ -1249,6 +1367,8 @@ namespace MediGest.Web.Data.Migrations
 
             modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalService", b =>
                 {
+                    b.Navigation("Professionals");
+
                     b.Navigation("Tariffs");
                 });
 
@@ -1261,6 +1381,8 @@ namespace MediGest.Web.Data.Migrations
 
             modelBuilder.Entity("MediGest.Web.Models.Entities.Professional", b =>
                 {
+                    b.Navigation("MedicalServices");
+
                     b.Navigation("ScheduleExceptions");
 
                     b.Navigation("Schedules");

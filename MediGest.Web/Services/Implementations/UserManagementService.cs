@@ -111,7 +111,7 @@ public class UserManagementService : IUserManagementService
         user.LastName = updatedUser.LastName.Trim();
         user.PhoneNumber = updatedUser.PhoneNumber?.Trim();
 
-        var email = updatedUser.Email.Trim();
+        var email = updatedUser.Email?.Trim() ?? string.Empty;
 
         var emailResult = await _userManager.SetEmailAsync(
             user,

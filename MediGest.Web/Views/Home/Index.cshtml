@@ -14,6 +14,7 @@
 
     var adminDashboard = Model?.AdminDashboard;
     var receptionistDashboard = Model?.ReceptionistDashboard;
+    var doctorAgenda = Model?.DoctorAgenda;
     var dailyAgenda = receptionistDashboard?.DailyAgenda;
 
     var recentUsers = adminDashboard?.RecentUsers
@@ -33,7 +34,7 @@
         ? "Administrá y supervisá el funcionamiento del consultorio."
         : isReceptionist
             ? "Organizá la atención y gestioná la actividad diaria."
-            : "Consultá tu agenda y organizá tus horarios de atención.";
+            : "Consultá tus turnos y organizá tu jornada de atención.";
 
     var previousDate = dailyAgenda?.SelectedDate.AddDays(-1);
     var nextDate = dailyAgenda?.SelectedDate.AddDays(1);
@@ -51,7 +52,7 @@
           asp-append-version="true" />
 
     <style>
-        /* ENCABEZADO DE AGENDA */
+        /* AGENDA */
 
         .agenda-dashboard {
             background: #fff;
@@ -254,25 +255,6 @@
             font-size: .72rem;
             font-weight: 700;
             letter-spacing: .06em;
-        }
-
-        .professional-welcome-card {
-            border: 1px solid #e8edf3;
-            border-radius: 12px;
-            background: #fff;
-        }
-
-        .professional-welcome-icon {
-            width: 52px;
-            height: 52px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-            background: rgba(13, 110, 253, .1);
-            color: #0d6efd;
-            font-size: 1.5rem;
-            flex-shrink: 0;
         }
 
         @@media (max-width: 768px) {
@@ -586,8 +568,10 @@
 
     @if (isReceptionist && receptionistDashboard != null)
     {
-        <!-- AGENDA PRINCIPAL DE RECEPCIÓN -->
-        <section class="dashboard-section mb-5">
+        <!-- DASHBOARD RECEPCIÓN -->
+
+        <!-- ENCABEZADO DE AGENDA -->
+        <section class="dashboard-section mb-4">
 
             <div class="dashboard-section-heading">
                 <div>
@@ -609,48 +593,69 @@
                 </a>
             </div>
 
-            @if (dailyAgenda != null)
-            {
-                <!-- ESTADÍSTICAS DE LA AGENDA -->
-                <div class="row g-3 mb-4">
+        </section>
 
-                    <div class="col-6 col-xl-3">
-                        <div class="agenda-stat">
-                            <span class="agenda-stat-label">Turnos asignados</span>
-                            <div class="agenda-stat-value">
-                                @dailyAgenda.Appointments.Count()
-                            </div>
-                        </div>
-                    </div>
+        <!-- RESUMEN DE RECEPCIÓN -->
+        <section class="dashboard-section mb-5">
 
-                    <div class="col-6 col-xl-3">
-                        <div class="agenda-stat">
-                            <span class="agenda-stat-label">Pendientes</span>
-                            <div class="agenda-stat-value">
-                                @dailyAgenda.Appointments.Count(a => a.Status == "Pending")
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-6 col-xl-3">
-                        <div class="agenda-stat">
-                            <span class="agenda-stat-label">Confirmados</span>
-                            <div class="agenda-stat-value">
-                                @dailyAgenda.Appointments.Count(a => a.Status == "Confirmed")
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-6 col-xl-3">
-                        <div class="agenda-stat">
-                            <span class="agenda-stat-label">En espera</span>
-                            <div class="agenda-stat-value">
-                                @dailyAgenda.Appointments.Count(a => a.Status == "Waiting")
-                            </div>
-                        </div>
-                    </div>
-
+            <div class="dashboard-section-heading">
+                <div>
+                    <h3>Resumen de recepción</h3>
+                    <p>Estado de los pacientes y turnos del consultorio.</p>
                 </div>
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-sm-6 col-xl-4">
+                    <div class="card dashboard-stat shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="stat-label">Pacientes registrados</span>
+                                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                                    <i class="bi bi-people-fill"></i>
+                                </div>
+                            </div>
+                            <div class="stat-value">@receptionistDashboard.TotalPatients</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-4">
+                    <div class="card dashboard-stat shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="stat-label">Turnos de hoy</span>
+                                <div class="stat-icon bg-info bg-opacity-10 text-info">
+                                    <i class="bi bi-calendar-check-fill"></i>
+                                </div>
+                            </div>
+                            <div class="stat-value">@receptionistDashboard.TodayAppointments</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-4">
+                    <div class="card dashboard-stat shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="stat-label">Turnos pendientes</span>
+                                <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                                    <i class="bi bi-clock-history"></i>
+                                </div>
+                            </div>
+                            <div class="stat-value">@receptionistDashboard.PendingAppointments</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- AGENDA DIARIA -->
+        @if (dailyAgenda != null)
+        {
+            <section class="dashboard-section mb-5">
 
                 <div class="agenda-dashboard shadow-sm">
 
@@ -834,7 +839,7 @@
                                                     var statusText = appointment.Status switch
                                                     {
                                                         "Confirmed" => "Confirmado",
-                                                        "Pending" => "Pendiente",
+                                                        "Pending" => "Pendiente de pago",
                                                         "Waiting" => "En espera",
                                                         "Cancelled" => "Cancelado",
                                                         "Completed" => "Completado",
@@ -945,227 +950,231 @@
 
                     </div>
                 </div>
+
+            </section>
+        }
+        else
+        {
+            <div class="card dashboard-card shadow-sm mb-5">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-calendar-x display-5 text-muted"></i>
+
+                    <h6 class="mt-3">No se pudo cargar la agenda diaria</h6>
+
+                    <p class="text-muted small mb-0">
+                        Volvé a ingresar al Dashboard o consultá la agenda completa.
+                    </p>
+
+                    <a asp-area="Reception"
+                       asp-controller="Agenda"
+                       asp-action="Index"
+                       class="btn btn-outline-primary btn-sm mt-3">
+                        Abrir agenda completa
+                    </a>
+                </div>
+            </div>
+        }
+    }
+
+    @if (isDoctor)
+    {
+        <!-- DASHBOARD PROFESIONAL -->
+        <section class="dashboard-section mb-5">
+
+            <div class="dashboard-section-heading">
+                <div>
+                    <h3>
+                        <i class="bi bi-calendar-check text-primary me-2"></i>
+                        Mi agenda de hoy
+                    </h3>
+                    <p>
+                        Consultá tus turnos y comenzá la atención de tus pacientes.
+                    </p>
+                </div>
+
+                <a asp-area="Doctor"
+                   asp-controller="Appointments"
+                   asp-action="Index"
+                   class="btn btn-outline-primary btn-sm">
+                    Ver agenda completa
+                    <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            @if (doctorAgenda != null)
+            {
+                var appointments = doctorAgenda.Appointments
+                    .OrderBy(a => a.StartTime)
+                    .ToList();
+
+                var totalAppointments = appointments.Count;
+                var pendingAppointments = appointments.Count(a => a.Status == "Pending");
+                var waitingAppointments = appointments.Count(a => a.Status == "Waiting");
+                var completedAppointments = appointments.Count(a => a.Status == "Completed");
+
+                <!-- ESTADÍSTICAS DE LA JORNADA -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-6 col-xl-3">
+                        <div class="agenda-stat">
+                            <span class="agenda-stat-label">Turnos de hoy</span>
+                            <div class="agenda-stat-value">@totalAppointments</div>
+                        </div>
+                    </div>
+
+                    <div class="col-6 col-xl-3">
+                        <div class="agenda-stat">
+                            <span class="agenda-stat-label">Pendientes</span>
+                            <div class="agenda-stat-value">@pendingAppointments</div>
+                        </div>
+                    </div>
+
+                    <div class="col-6 col-xl-3">
+                        <div class="agenda-stat">
+                            <span class="agenda-stat-label">En espera</span>
+                            <div class="agenda-stat-value">@waitingAppointments</div>
+                        </div>
+                    </div>
+
+                    <div class="col-6 col-xl-3">
+                        <div class="agenda-stat">
+                            <span class="agenda-stat-label">Completados</span>
+                            <div class="agenda-stat-value">@completedAppointments</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- LISTADO DE TURNOS -->
+                <div class="agenda-dashboard shadow-sm">
+
+                    <div class="agenda-dashboard-header">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                            <div class="agenda-date-title">
+                                <h4>
+                                    @culture.TextInfo.ToTitleCase(
+                                        doctorAgenda.SelectedDate.ToDateTime(TimeOnly.MinValue)
+                                            .ToString("dddd dd 'de' MMMM", culture))
+                                </h4>
+
+                                <small>
+                                    @totalAppointments turnos programados
+                                </small>
+                            </div>
+
+                            <span class="badge bg-primary bg-opacity-10 text-primary">
+                                <i class="bi bi-person-badge me-1"></i>
+                                Mi agenda profesional
+                            </span>
+
+                        </div>
+                    </div>
+
+                    <div class="daily-agenda-list">
+
+                        @if (appointments.Any())
+                        {
+                            @foreach (var appointment in appointments)
+                            {
+                                var statusClass = appointment.Status switch
+                                {
+                                    "Pending" => "bg-warning bg-opacity-10 text-warning",
+                                    "Waiting" => "bg-info bg-opacity-10 text-info",
+                                    "Completed" => "bg-success bg-opacity-10 text-success",
+                                    "Cancelled" => "bg-danger bg-opacity-10 text-danger",
+                                    "NoShow" => "bg-secondary bg-opacity-10 text-secondary",
+                                    "Confirmed" => "bg-primary bg-opacity-10 text-primary",
+                                    _ => "bg-light text-dark"
+                                };
+
+                                var statusText = appointment.Status switch
+                                {
+                                    "Pending" => "Pendiente de pago",
+                                    "Waiting" => "En espera",
+                                    "Completed" => "Completado",
+                                    "Cancelled" => "Cancelado",
+                                    "NoShow" => "Ausente",
+                                    "Confirmed" => "Confirmado",
+                                    _ => appointment.Status
+                                };
+
+                                <div class="daily-agenda-item">
+
+                                    <div class="daily-agenda-time">
+                                        <i class="bi bi-clock me-1 text-muted"></i>
+                                        @appointment.StartTime.ToString("HH:mm")
+                                        -
+                                        @appointment.EndTime.ToString("HH:mm")
+                                    </div>
+
+                                    <div class="daily-agenda-details">
+                                        <strong>@appointment.PatientName</strong>
+                                        <small>DNI: @appointment.PatientDocument</small>
+                                    </div>
+
+                                    <span class="badge @statusClass">
+                                        @statusText
+                                    </span>
+
+                                    @if (appointment.Status == "Waiting")
+                                    {
+                                        <a asp-area="Doctor"
+                                           asp-controller="Appointments"
+                                           asp-action="StartAttention"
+                                           asp-route-id="@appointment.Id"
+                                           class="btn btn-primary btn-sm">
+                                            <i class="bi bi-clipboard2-pulse me-1"></i>
+                                            Atender
+                                        </a>
+                                    }
+                                    else if (appointment.Status == "Completed")
+                                    {
+                                        <span class="text-success small">
+                                            <i class="bi bi-check-circle-fill me-1"></i>
+                                            Atención finalizada
+                                        </span>
+                                    }
+
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center py-5">
+
+                                <i class="bi bi-calendar2-check display-5 text-muted"></i>
+
+                                <h6 class="mt-3">
+                                    No tenés turnos programados para hoy
+                                </h6>
+
+                                <p class="text-muted small mb-0">
+                                    Cuando tengas pacientes asignados, aparecerán en esta sección.
+                                </p>
+
+                            </div>
+                        }
+
+                    </div>
+                </div>
             }
             else
             {
                 <div class="card dashboard-card shadow-sm">
                     <div class="card-body text-center py-5">
-                        <i class="bi bi-calendar-x display-5 text-muted"></i>
-                        <h6 class="mt-3">No se pudo cargar la agenda diaria</h6>
-                        <p class="text-muted small mb-0">
-                            Volvé a ingresar al Dashboard o consultá la agenda completa.
-                        </p>
+                        <i class="bi bi-exclamation-circle display-5 text-muted"></i>
 
-                        <a asp-area="Reception"
-                           asp-controller="Agenda"
-                           asp-action="Index"
-                           class="btn btn-outline-primary btn-sm mt-3">
-                            Abrir agenda completa
-                        </a>
+                        <h6 class="mt-3">
+                            No se pudo cargar tu agenda
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            Intentá ingresar nuevamente o consultá tu agenda completa.
+                        </p>
                     </div>
                 </div>
             }
-
-        </section>
-
-        <!-- RESUMEN DE RECEPCIÓN -->
-        <section class="dashboard-section mb-5">
-
-            <div class="dashboard-section-heading">
-                <div>
-                    <h3>Resumen de recepción</h3>
-                    <p>Estado de los pacientes y turnos del consultorio.</p>
-                </div>
-            </div>
-
-            <div class="row g-3">
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Pacientes registrados</span>
-                                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
-                                    <i class="bi bi-people-fill"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">@receptionistDashboard.TotalPatients</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Turnos de hoy</span>
-                                <div class="stat-icon bg-info bg-opacity-10 text-info">
-                                    <i class="bi bi-calendar-check-fill"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">@receptionistDashboard.TodayAppointments</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Turnos pendientes</span>
-                                <div class="stat-icon bg-warning bg-opacity-10 text-warning">
-                                    <i class="bi bi-clock-history"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">@receptionistDashboard.PendingAppointments</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Turnos confirmados</span>
-                                <div class="stat-icon bg-success bg-opacity-10 text-success">
-                                    <i class="bi bi-check-circle-fill"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">@receptionistDashboard.ConfirmedAppointments</div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- RESUMEN DE FACTURACIÓN -->
-        <section class="dashboard-section mb-5">
-
-            <div class="dashboard-section-heading">
-                <div>
-                    <h3>Resumen de facturación</h3>
-                    <p>Estado general de las facturas y los cobros del consultorio.</p>
-                </div>
-
-                <a asp-area="Reception"
-                   asp-controller="Invoices"
-                   asp-action="Index"
-                   class="btn btn-outline-primary btn-sm">
-                    Ver facturas
-                    <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-
-            <div class="row g-3">
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Total de facturas</span>
-                                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
-                                    <i class="bi bi-receipt"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">@receptionistDashboard.TotalInvoices</div>
-                            <div class="stat-label mt-2">Facturas emitidas</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Facturas pendientes</span>
-                                <div class="stat-icon bg-warning bg-opacity-10 text-warning">
-                                    <i class="bi bi-hourglass-split"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">@receptionistDashboard.PendingInvoices</div>
-                            <div class="stat-label mt-2">Con saldo por cobrar</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Total recaudado</span>
-                                <div class="stat-icon bg-success bg-opacity-10 text-success">
-                                    <i class="bi bi-cash-stack"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">
-                                @receptionistDashboard.TotalCollected.ToString("C2", culture)
-                            </div>
-                            <div class="stat-label mt-2">Pagos registrados</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-sm-6 col-xl-3">
-                    <div class="card dashboard-stat shadow-sm">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="stat-label">Saldo pendiente</span>
-                                <div class="stat-icon bg-danger bg-opacity-10 text-danger">
-                                    <i class="bi bi-wallet2"></i>
-                                </div>
-                            </div>
-                            <div class="stat-value">
-                                @receptionistDashboard.PendingBalance.ToString("C2", culture)
-                            </div>
-                            <div class="stat-label mt-2">Importe pendiente de cobro</div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-    }
-
-    @if (isDoctor)
-    {
-        <!-- ESPACIO PROFESIONAL -->
-        <section class="dashboard-section mb-5">
-
-            <div class="dashboard-section-heading">
-                <div>
-                    <h3>Mi espacio profesional</h3>
-                    <p>
-                        Herramientas para organizar tu actividad en el consultorio.
-                    </p>
-                </div>
-            </div>
-
-            <div class="professional-welcome-card shadow-sm">
-                <div class="card-body p-4">
-
-                    <div class="d-flex align-items-start gap-3">
-
-                        <div class="professional-welcome-icon">
-                            <i class="bi bi-calendar2-week"></i>
-                        </div>
-
-                        <div>
-                            <h5 class="dashboard-section-title mb-2">
-                                Organizá tu jornada de atención
-                            </h5>
-
-                            <p class="text-muted small mb-0">
-                                Desde el menú lateral podés consultar tu agenda,
-                                administrar tus horarios de atención y registrar
-                                excepciones como licencias, vacaciones o bloqueos.
-                            </p>
-                        </div>
-
-                    </div>
-
-                </div>
-            </div>
 
         </section>
     }
