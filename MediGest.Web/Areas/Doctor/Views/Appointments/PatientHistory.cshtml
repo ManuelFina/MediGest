@@ -1,0 +1,365 @@
+﻿
+@using MediGest.Web.Models.Entities
+@model IEnumerable<ClinicalRecord>
+
+@{
+    ViewData["Title"] = "Historia clínica";
+
+    var records = Model?.ToList() ?? new List<ClinicalRecord>();
+    var patient = records.FirstOrDefault()?.Patient;
+}
+
+@section Styles {
+    <style>
+        .patient-history-page {
+            padding: 10px 0 30px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .history-header h2 {
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #263445;
+        }
+
+        .history-header p {
+            color: #718096;
+            margin: 0;
+        }
+
+        .patient-profile-card {
+            background: #fff;
+            border: 1px solid #e8edf3;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, .035);
+        }
+
+        .patient-profile {
+            display: flex;
+            align-items: center;
+            gap: 17px;
+        }
+
+        .patient-profile-avatar {
+            width: 65px;
+            height: 65px;
+            border-radius: 16px;
+            background: #eaf2ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .patient-profile h4 {
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #263445;
+        }
+
+        .patient-profile p {
+            color: #718096;
+            margin: 0;
+        }
+
+        .history-section-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #263445;
+            margin-bottom: 18px;
+        }
+
+        .history-record {
+            background: #fff;
+            border: 1px solid #e8edf3;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, .035);
+        }
+
+        .history-record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            padding: 17px 22px;
+            border-bottom: 1px solid #e8edf3;
+        }
+
+        .history-record-date {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .history-record-date i {
+            color: #2563eb;
+            font-size: 1.1rem;
+        }
+
+        .history-record-professional {
+            color: #64748b;
+            font-size: .88rem;
+        }
+
+        .history-record-body {
+            padding: 22px;
+        }
+
+        .clinical-field {
+            margin-bottom: 21px;
+        }
+
+        .clinical-field:last-child {
+            margin-bottom: 0;
+        }
+
+        .clinical-field-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #64748b;
+            font-size: .78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            margin-bottom: 8px;
+        }
+
+        .clinical-field-label i {
+            color: #3b82f6;
+            font-size: 1rem;
+        }
+
+        .clinical-field-content {
+            color: #334155;
+            line-height: 1.65;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+
+        .clinical-field-empty {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        .history-empty {
+            background: #fff;
+            border: 1px solid #e8edf3;
+            border-radius: 14px;
+            padding: 45px 20px;
+            text-align: center;
+        }
+
+        .history-empty i {
+            font-size: 2.5rem;
+            color: #94a3b8;
+            margin-bottom: 15px;
+        }
+
+        .history-empty h5 {
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .history-empty p {
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        @@media (max-width: 576px) {
+            .patient-profile-card,
+            .history-record-body {
+                padding: 17px;
+            }
+
+            .history-record-header {
+                padding: 15px 17px;
+            }
+
+            .patient-profile-avatar {
+                width: 52px;
+                height: 52px;
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+}
+
+<div class="container-fluid patient-history-page">
+
+    <div class="history-header">
+        <div>
+            <h2>Historia clínica</h2>
+            <p>Historial de consultas y atenciones médicas.</p>
+        </div>
+
+        <a asp-area="Doctor"
+           asp-controller="Appointments"
+           asp-action="ClinicalRecords"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a pacientes
+        </a>
+    </div>
+
+    @if (patient != null)
+    {
+        var initials =
+            $"{patient.FirstName?.FirstOrDefault()}{patient.LastName?.FirstOrDefault()}";
+
+        <div class="patient-profile-card">
+            <div class="patient-profile">
+                <div class="patient-profile-avatar">
+                    @initials.ToUpper()
+                </div>
+
+                <div>
+                    <h4>@patient.LastName, @patient.FirstName</h4>
+                    <p>
+                        <i class="bi bi-person-vcard me-1"></i>
+                        Ficha clínica del paciente
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <h5 class="history-section-title">
+            <i class="bi bi-journal-medical me-2"></i>
+            Registro de consultas
+            <span class="badge bg-primary ms-2">@records.Count</span>
+        </h5>
+
+        @foreach (var record in records)
+        {
+            var professionalName =
+                record.Professional?.ApplicationUser != null
+                    ? $"{record.Professional.ApplicationUser.FirstName} {record.Professional.ApplicationUser.LastName}"
+                    : "Profesional no disponible";
+
+            <div class="history-record">
+
+                <div class="history-record-header">
+                    <div class="history-record-date">
+                        <i class="bi bi-calendar2-check"></i>
+
+                        @if (record.Appointment != null)
+                        {
+                            @record.Appointment.AppointmentDate.ToString("dd/MM/yyyy")
+                            <span class="text-muted fw-normal">
+                                @record.Appointment.StartTime.ToString("HH:mm") hs
+                            </span>
+                        }
+                        else
+                        {
+                            @record.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                        }
+                    </div>
+
+                    <div class="history-record-professional">
+                        <i class="bi bi-person-badge me-1"></i>
+                        Dr./Dra. @professionalName
+                    </div>
+                </div>
+
+                <div class="history-record-body">
+
+                    <div class="clinical-field">
+                        <div class="clinical-field-label">
+                            <i class="bi bi-chat-left-text"></i>
+                            Motivo de consulta
+                        </div>
+
+                        <div class="clinical-field-content">
+                            @record.ConsultationReason
+                        </div>
+                    </div>
+
+                    <div class="clinical-field">
+                        <div class="clinical-field-label">
+                            <i class="bi bi-clipboard2-pulse"></i>
+                            Síntomas
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(record.Symptoms))
+                        {
+                            <div class="clinical-field-content">
+                                @record.Symptoms
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="clinical-field-empty">
+                                Sin información registrada.
+                            </div>
+                        }
+                    </div>
+
+                    <div class="clinical-field">
+                        <div class="clinical-field-label">
+                            <i class="bi bi-search"></i>
+                            Diagnóstico
+                        </div>
+
+                        <div class="clinical-field-content">
+                            @record.Diagnosis
+                        </div>
+                    </div>
+
+                    <div class="clinical-field">
+                        <div class="clinical-field-label">
+                            <i class="bi bi-prescription2"></i>
+                            Tratamiento
+                        </div>
+
+                        <div class="clinical-field-content">
+                            @record.Treatment
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(record.Observations))
+                    {
+                        <div class="clinical-field">
+                            <div class="clinical-field-label">
+                                <i class="bi bi-journal-text"></i>
+                                Observaciones
+                            </div>
+
+                            <div class="clinical-field-content">
+                                @record.Observations
+                            </div>
+                        </div>
+                    }
+
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="history-empty">
+            <i class="bi bi-journal-x"></i>
+            <h5>No se encontró el historial clínico</h5>
+            <p>No hay información clínica disponible para mostrar.</p>
+        </div>
+    }
+
+</div>

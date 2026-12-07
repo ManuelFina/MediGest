@@ -21,11 +21,10 @@
         </div>
 
         <form asp-action="Index" method="get" class="d-flex gap-2">
-            <input
-                type="date"
-                name="date"
-                class="form-control"
-                value="@selectedDate.ToString("yyyy-MM-dd")" />
+            <input type="date"
+                   name="date"
+                   class="form-control"
+                   value="@selectedDate.ToString("yyyy-MM-dd")" />
 
             <button type="submit" class="btn btn-primary">
                 <i class="bi bi-search"></i>
@@ -80,6 +79,7 @@
                                         <span class="fw-semibold">
                                             @appointment.StartTime.ToString("HH:mm")
                                         </span>
+
                                         <span class="text-muted">
                                             - @appointment.EndTime.ToString("HH:mm")
                                         </span>
@@ -138,22 +138,12 @@
                                     <td class="text-end">
                                         @if (appointment.Status == AppointmentStatus.Waiting)
                                         {
-                                            <form asp-action="Complete"
-                                                  asp-route-id="@appointment.Id"
-                                                  method="post"
-                                                  class="d-inline">
-
-                                                @Html.AntiForgeryToken()
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-success"
-                                                        onclick="return confirm('¿Confirmás que la atención fue completada?');">
-
-                                                    <i class="bi bi-check-circle"></i>
-                                                    Completar atención
-                                                </button>
-
-                                            </form>
+                                            <a asp-action="StartAttention"
+                                               asp-route-id="@appointment.Id"
+                                               class="btn btn-sm btn-primary">
+                                                <i class="bi bi-clipboard2-pulse"></i>
+                                                Iniciar atención
+                                            </a>
                                         }
                                         else if (appointment.Status == AppointmentStatus.Completed)
                                         {
@@ -162,10 +152,22 @@
                                                 Atención finalizada
                                             </span>
                                         }
+                                        else if (appointment.Status == AppointmentStatus.Cancelled)
+                                        {
+                                            <span class="text-muted">
+                                                Turno cancelado
+                                            </span>
+                                        }
+                                        else if (appointment.Status == AppointmentStatus.NoShow)
+                                        {
+                                            <span class="text-muted">
+                                                Paciente ausente
+                                            </span>
+                                        }
                                         else
                                         {
                                             <span class="text-muted">
-                                                Sin acciones disponibles
+                                                Esperando llegada del paciente
                                             </span>
                                         }
                                     </td>

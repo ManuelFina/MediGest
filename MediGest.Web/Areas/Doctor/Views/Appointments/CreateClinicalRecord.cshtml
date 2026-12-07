@@ -1,0 +1,110 @@
+﻿
+@model MediGest.Web.ViewModels.ClinicalRecords.ClinicalRecordCreateViewModel
+
+@{
+    ViewData["Title"] = "Registrar atención médica";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-semibold">Registrar atención médica</h2>
+        <p class="text-muted mb-0">
+            Completá la información clínica de la consulta.
+        </p>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            <div class="alert alert-info">
+                <strong>Datos del turno</strong>
+                <div class="mt-2">
+                    Fecha: @Model.AppointmentDate.ToString("dd/MM/yyyy")
+                    <br />
+                    Horario: @Model.StartTime.ToString("HH:mm")
+                    <br />
+                    Número de turno: #@Model.AppointmentId
+                </div>
+            </div>
+
+            <form asp-action="StartAttention" method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input asp-for="AppointmentId" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger"
+                     role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="ConsultationReason"
+                           class="form-label fw-semibold"></label>
+                    <textarea asp-for="ConsultationReason"
+                              class="form-control"
+                              rows="2"></textarea>
+                    <span asp-validation-for="ConsultationReason"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Symptoms"
+                           class="form-label fw-semibold"></label>
+                    <textarea asp-for="Symptoms"
+                              class="form-control"
+                              rows="4"></textarea>
+                    <span asp-validation-for="Symptoms"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Diagnosis"
+                           class="form-label fw-semibold"></label>
+                    <textarea asp-for="Diagnosis"
+                              class="form-control"
+                              rows="4"></textarea>
+                    <span asp-validation-for="Diagnosis"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Treatment"
+                           class="form-label fw-semibold"></label>
+                    <textarea asp-for="Treatment"
+                              class="form-control"
+                              rows="4"></textarea>
+                    <span asp-validation-for="Treatment"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Observations"
+                           class="form-label fw-semibold"></label>
+                    <textarea asp-for="Observations"
+                              class="form-control"
+                              rows="3"></textarea>
+                    <span asp-validation-for="Observations"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        Guardar historia clínica y finalizar atención
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
