@@ -21,6 +21,9 @@ public class ProfessionalFormViewModel
     [Display(Name = "Especialidad")]
     public int SpecialtyId { get; set; }
 
+    [Display(Name = "Prestaciones")]
+    public List<int> SelectedMedicalServiceIds { get; set; } = new();
+
     [Display(Name = "Estado")]
     public bool IsActive { get; set; } = true;
 
@@ -28,5 +31,8 @@ public class ProfessionalFormViewModel
         = new List<SelectListItem>();
 
     public IEnumerable<SelectListItem> AvailableSpecialties { get; set; }
+        = new List<SelectListItem>();
+
+    public IEnumerable<SelectListItem> AvailableMedicalServices { get; set; }
         = new List<SelectListItem>();
 }

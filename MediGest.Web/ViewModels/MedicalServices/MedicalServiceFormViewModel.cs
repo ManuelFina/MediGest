@@ -21,6 +21,7 @@ public class MedicalServiceFormViewModel
     [Display(Name = "Descripción")]
     public string? Description { get; set; }
 
+    [Required(ErrorMessage = "La especialidad es obligatoria.")]
     [Display(Name = "Especialidad")]
     public int? SpecialtyId { get; set; }
 

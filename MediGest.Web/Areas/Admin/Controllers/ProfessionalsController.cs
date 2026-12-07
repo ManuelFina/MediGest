@@ -17,15 +17,18 @@ public class ProfessionalsController : Controller
 {
     private readonly IProfessionalService _professionalService;
     private readonly ISpecialtyService _specialtyService;
+    private readonly IMedicalService _medicalService;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public ProfessionalsController(
         IProfessionalService professionalService,
         ISpecialtyService specialtyService,
+        IMedicalService medicalService,
         UserManager<ApplicationUser> userManager)
     {
         _professionalService = professionalService;
         _specialtyService = specialtyService;
+        _medicalService = medicalService;
         _userManager = userManager;
     }
 
@@ -80,7 +83,9 @@ public class ProfessionalsController : Controller
 
         try
         {
-            await _professionalService.CreateAsync(professional);
+            await _professionalService.CreateAsync(
+                professional,
+                viewModel.SelectedMedicalServiceIds);
 
             TempData["Success"] =
                 "Profesional registrado correctamente.";
@@ -113,7 +118,10 @@ public class ProfessionalsController : Controller
             ApplicationUserId = professional.ApplicationUserId,
             LicenseNumber = professional.LicenseNumber,
             SpecialtyId = professional.SpecialtyId,
-            IsActive = professional.IsActive
+            IsActive = professional.IsActive,
+            SelectedMedicalServiceIds = professional.MedicalServices
+                .Select(x => x.MedicalServiceId)
+                .ToList()
         };
 
         await LoadFormDataAsync(viewModel);
@@ -148,7 +156,9 @@ public class ProfessionalsController : Controller
 
         try
         {
-            await _professionalService.UpdateAsync(professional);
+            await _professionalService.UpdateAsync(
+                professional,
+                viewModel.SelectedMedicalServiceIds);
 
             TempData["Success"] =
                 "Profesional actualizado correctamente.";
@@ -208,6 +218,7 @@ public class ProfessionalsController : Controller
     {
         await LoadAvailableUsersAsync(viewModel);
         await LoadAvailableSpecialtiesAsync(viewModel);
+        await LoadAvailableMedicalServicesAsync(viewModel);
     }
 
     private async Task LoadAvailableUsersAsync(
@@ -242,7 +253,6 @@ public class ProfessionalsController : Controller
         var specialties = (await _specialtyService.GetActiveAsync())
             .ToList();
 
-        // Include the current specialty when editing an inactive professional.
         if (viewModel.SpecialtyId > 0 &&
             specialties.All(s => s.Id != viewModel.SpecialtyId))
         {
@@ -263,6 +273,28 @@ public class ProfessionalsController : Controller
                 Text = s.IsActive
                     ? s.Name
                     : $"{s.Name} (Inactiva)"
+            })
+            .ToList();
+    }
+
+    private async Task LoadAvailableMedicalServicesAsync(
+        ProfessionalFormViewModel viewModel)
+    {
+        var medicalServices = (await _medicalService.GetActiveAsync())
+            .Where(s => s.SpecialtyId.HasValue)
+            .OrderBy(s => s.Name)
+            .ToList();
+
+        viewModel.AvailableMedicalServices = medicalServices
+            .Select(s => new SelectListItem
+            {
+                Value = s.Id.ToString(),
+                Text = s.Name,
+                Selected = viewModel.SelectedMedicalServiceIds.Contains(s.Id),
+                Group = new SelectListGroup
+                {
+                    Name = s.SpecialtyId!.Value.ToString()
+                }
             })
             .ToList();
     }

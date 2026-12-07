@@ -33,4 +33,6 @@ public class MedicalService
     public bool IsActive { get; set; } = true;
     public ICollection<HealthPlanTariff> Tariffs { get; set; }
     = new List<HealthPlanTariff>();
+    public ICollection<ProfessionalMedicalService> Professionals { get; set; }
+    = new List<ProfessionalMedicalService>();
 }

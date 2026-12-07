@@ -13,9 +13,13 @@ public interface IProfessionalService
 
     Task<Professional?> GetByApplicationUserIdAsync(string applicationUserId);
 
-    Task<Professional> CreateAsync(Professional professional);
+    Task<Professional> CreateAsync(
+        Professional professional,
+        IEnumerable<int> medicalServiceIds);
 
-    Task UpdateAsync(Professional professional);
+    Task UpdateAsync(
+        Professional professional,
+        IEnumerable<int> medicalServiceIds);
 
     Task DeactivateAsync(int id);
 

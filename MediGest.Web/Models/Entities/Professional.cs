@@ -30,4 +30,7 @@ public class Professional
 
     public ICollection<ScheduleException> ScheduleExceptions { get; set; }
         = new List<ScheduleException>();
+
+    public ICollection<ProfessionalMedicalService> MedicalServices { get; set; }
+    = new List<ProfessionalMedicalService>();
 }

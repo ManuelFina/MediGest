@@ -30,7 +30,10 @@ public class MedicalServiceService : IMedicalService
         return await _context.MedicalServices
             .AsNoTracking()
             .Include(s => s.Specialty)
-            .Where(s => s.IsActive)
+            .Where(s =>
+                s.IsActive &&
+                s.Specialty != null &&
+                s.Specialty.IsActive)
             .OrderBy(s => s.Name)
             .ToListAsync();
     }
@@ -181,6 +184,8 @@ public class MedicalServiceService : IMedicalService
                 "La prestación médica ya se encuentra activa.");
         }
 
+        await ValidateSpecialtyAsync(medicalService.SpecialtyId);
+
         medicalService.IsActive = true;
 
         await _context.SaveChangesAsync();
@@ -189,7 +194,10 @@ public class MedicalServiceService : IMedicalService
     private async Task ValidateSpecialtyAsync(int? specialtyId)
     {
         if (!specialtyId.HasValue)
-            return;
+        {
+            throw new BusinessException(
+                "La especialidad de la prestación es obligatoria.");
+        }
 
         var specialty = await _context.Specialties
             .FirstOrDefaultAsync(s => s.Id == specialtyId.Value);

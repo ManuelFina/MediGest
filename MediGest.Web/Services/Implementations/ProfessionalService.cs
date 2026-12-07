@@ -59,6 +59,7 @@ public class ProfessionalService : IProfessionalService
             .AsNoTracking()
             .Include(p => p.ApplicationUser)
             .Include(p => p.Specialty)
+            .Include(p => p.MedicalServices)
             .FirstOrDefaultAsync(p => p.Id == id);
     }
 
@@ -75,11 +76,21 @@ public class ProfessionalService : IProfessionalService
             .FirstOrDefaultAsync(p => p.ApplicationUserId == applicationUserId);
     }
 
-    public async Task<Professional> CreateAsync(Professional professional)
+    public async Task<Professional> CreateAsync(
+        Professional professional,
+        IEnumerable<int> medicalServiceIds)
     {
         NormalizeProfessionalData(professional);
 
         await ValidateProfessionalAsync(professional);
+
+        var selectedServiceIds = medicalServiceIds
+            .Distinct()
+            .ToList();
+
+        await ValidateMedicalServicesAsync(
+            professional.SpecialtyId,
+            selectedServiceIds);
 
         bool licenseExists = await _context.Professionals
             .AnyAsync(p => p.LicenseNumber == professional.LicenseNumber);
@@ -115,6 +126,16 @@ public class ProfessionalService : IProfessionalService
 
         professional.IsActive = true;
 
+        foreach (var medicalServiceId in selectedServiceIds)
+        {
+            professional.MedicalServices.Add(
+                new ProfessionalMedicalService
+                {
+                    MedicalServiceId = medicalServiceId,
+                    Professional = professional
+                });
+        }
+
         _context.Professionals.Add(professional);
 
         await _context.SaveChangesAsync();
@@ -122,17 +143,28 @@ public class ProfessionalService : IProfessionalService
         return professional;
     }
 
-    public async Task UpdateAsync(Professional professional)
+    public async Task UpdateAsync(
+        Professional professional,
+        IEnumerable<int> medicalServiceIds)
     {
         NormalizeProfessionalData(professional);
 
         var existingProfessional = await _context.Professionals
+            .Include(p => p.MedicalServices)
             .FirstOrDefaultAsync(p => p.Id == professional.Id);
 
         if (existingProfessional is null)
             throw new BusinessException("El profesional no existe.");
 
         await ValidateProfessionalAsync(professional);
+
+        var selectedServiceIds = medicalServiceIds
+            .Distinct()
+            .ToList();
+
+        await ValidateMedicalServicesAsync(
+            professional.SpecialtyId,
+            selectedServiceIds);
 
         bool licenseExists = await _context.Professionals
             .AnyAsync(p =>
@@ -153,6 +185,19 @@ public class ProfessionalService : IProfessionalService
 
         existingProfessional.LicenseNumber = professional.LicenseNumber;
         existingProfessional.SpecialtyId = professional.SpecialtyId;
+
+        _context.ProfessionalMedicalServices.RemoveRange(
+            existingProfessional.MedicalServices);
+
+        foreach (var medicalServiceId in selectedServiceIds)
+        {
+            existingProfessional.MedicalServices.Add(
+                new ProfessionalMedicalService
+                {
+                    ProfessionalId = existingProfessional.Id,
+                    MedicalServiceId = medicalServiceId
+                });
+        }
 
         await _context.SaveChangesAsync();
     }
@@ -204,6 +249,28 @@ public class ProfessionalService : IProfessionalService
         professional.IsActive = true;
 
         await _context.SaveChangesAsync();
+    }
+
+    private async Task ValidateMedicalServicesAsync(
+        int specialtyId,
+        List<int> medicalServiceIds)
+    {
+        if (medicalServiceIds.Count == 0)
+            return;
+
+        var validIds = await _context.MedicalServices
+            .Where(s =>
+                medicalServiceIds.Contains(s.Id) &&
+                s.IsActive &&
+                s.SpecialtyId == specialtyId)
+            .Select(s => s.Id)
+            .ToListAsync();
+
+        if (validIds.Count != medicalServiceIds.Count)
+        {
+            throw new BusinessException(
+                "Una o más prestaciones seleccionadas no pertenecen a la especialidad del profesional o están inactivas.");
+        }
     }
 
     private static void NormalizeProfessionalData(Professional professional)

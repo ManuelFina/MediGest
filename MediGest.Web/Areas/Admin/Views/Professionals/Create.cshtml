@@ -13,20 +13,153 @@
     <link rel="stylesheet"
           href="~/css/admin/professionals.css"
           asp-append-version="true" />
+
+    <style>
+        .services-selector {
+            border: 1px solid #dee2e6;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .services-selector-header {
+            padding: 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .services-search {
+            position: relative;
+        }
+
+        .services-search i {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8793a1;
+        }
+
+        .services-search input {
+            padding-left: 38px;
+            border-radius: 9px;
+        }
+
+        .services-selector-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 12px;
+            font-size: .82rem;
+            color: #6c757d;
+        }
+
+        .services-count {
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .services-list {
+            max-height: 280px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .service-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background .15s ease, border-color .15s ease;
+        }
+
+        .service-option:hover {
+            background: #f8fafc;
+        }
+
+        .service-option.selected {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .service-option input {
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+
+        .service-option-name {
+            font-size: .9rem;
+            font-weight: 500;
+            color: #344054;
+        }
+
+        .services-empty {
+            padding: 28px 16px;
+            text-align: center;
+            color: #8793a1;
+            font-size: .88rem;
+        }
+
+        .services-empty i {
+            display: block;
+            font-size: 1.7rem;
+            margin-bottom: 8px;
+        }
+
+        .selected-services {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 12px;
+        }
+
+        .selected-service-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            border-radius: 20px;
+            font-size: .78rem;
+            font-weight: 500;
+        }
+
+        .service-option.d-none {
+            display: none !important;
+        }
+
+        .services-placeholder {
+            padding: 25px 16px;
+            text-align: center;
+            color: #8793a1;
+        }
+
+        .services-placeholder i {
+            display: block;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+    </style>
 }
 
 <div class="container-fluid admin-page">
 
-    <!-- Encabezado -->
     <div class="page-header mb-4">
-
         <div class="mt-3">
             <h2 class="page-title mb-1">Registrar profesional</h2>
             <p class="page-subtitle mb-0">
-                Vinculá un usuario médico con su matrícula y especialidad.
+                Vinculá un usuario médico con su matrícula, especialidad y prestaciones.
             </p>
         </div>
-
     </div>
 
     <div class="row">
@@ -39,7 +172,6 @@
                         <i class="bi bi-person-vcard me-2"></i>
                         Información profesional
                     </h5>
-
                     <p class="section-description mb-0">
                         Completá los datos necesarios para registrar al profesional.
                     </p>
@@ -57,18 +189,15 @@
                              role="alert">
                         </div>
 
-                        <!-- Usuario -->
+                        <!-- Cuenta de usuario -->
                         <div class="professional-form-section">
 
                             <div class="form-section-heading">
                                 <div class="form-section-icon">
                                     <i class="bi bi-person"></i>
                                 </div>
-
                                 <div>
-                                    <h6 class="form-section-title">
-                                        Cuenta de usuario
-                                    </h6>
+                                    <h6 class="form-section-title">Cuenta de usuario</h6>
                                     <p class="form-section-description">
                                         Seleccioná la cuenta que utilizará el profesional.
                                     </p>
@@ -76,8 +205,7 @@
                             </div>
 
                             <div class="mb-4">
-                                <label asp-for="ApplicationUserId"
-                                       class="form-label"></label>
+                                <label asp-for="ApplicationUserId" class="form-label"></label>
 
                                 <select asp-for="ApplicationUserId"
                                         asp-items="Model.AvailableUsers"
@@ -105,11 +233,8 @@
                                 <div class="form-section-icon access-icon">
                                     <i class="bi bi-clipboard2-pulse"></i>
                                 </div>
-
                                 <div>
-                                    <h6 class="form-section-title">
-                                        Datos profesionales
-                                    </h6>
+                                    <h6 class="form-section-title">Datos profesionales</h6>
                                     <p class="form-section-description">
                                         Indicá la especialidad y matrícula habilitante.
                                     </p>
@@ -117,8 +242,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label asp-for="SpecialtyId"
-                                       class="form-label"></label>
+                                <label asp-for="SpecialtyId" class="form-label"></label>
 
                                 <select asp-for="SpecialtyId"
                                         asp-items="Model.AvailableSpecialties"
@@ -130,9 +254,8 @@
                                       class="text-danger small"></span>
                             </div>
 
-                            <div class="mb-3">
-                                <label asp-for="LicenseNumber"
-                                       class="form-label"></label>
+                            <div class="mb-4">
+                                <label asp-for="LicenseNumber" class="form-label"></label>
 
                                 <input asp-for="LicenseNumber"
                                        class="form-control"
@@ -142,18 +265,107 @@
                                       class="text-danger small"></span>
                             </div>
 
+                            <hr class="form-divider my-4" />
+
+                            <!-- Prestaciones -->
+                            <div class="mb-3">
+
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label mb-0">
+                                        Prestaciones que puede realizar
+                                    </label>
+                                    <span class="badge bg-light text-primary border">
+                                        Selección múltiple
+                                    </span>
+                                </div>
+
+                                <div class="services-selector">
+
+                                    <div class="services-selector-header">
+
+                                        <div class="services-search">
+                                            <i class="bi bi-search"></i>
+                                            <input type="text"
+                                                   id="serviceSearch"
+                                                   class="form-control"
+                                                   placeholder="Buscar prestación..."
+                                                   autocomplete="off" />
+                                        </div>
+
+                                        <div class="services-selector-info">
+                                            <span id="availableServicesCount">
+                                                Seleccioná una especialidad
+                                            </span>
+
+                                            <span class="services-count"
+                                                  id="selectedServicesCount">
+                                                0 seleccionadas
+                                            </span>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="services-list" id="servicesList">
+
+                                        @foreach (var service in Model.AvailableMedicalServices)
+                                        {
+                                            <label class="service-option"
+                                                   data-specialty-id="@service.Group?.Name"
+                                                   data-service-name="@service.Text.ToLowerInvariant()">
+
+                                                <input type="checkbox"
+                                                       name="SelectedMedicalServiceIds"
+                                                       value="@service.Value"
+                                                       class="service-checkbox"
+                                                       checked="@(Model.SelectedMedicalServiceIds.Any(id => id.ToString() == service.Value))" />
+
+                                                <span class="service-option-name">
+                                                    @service.Text
+                                                </span>
+
+                                            </label>
+                                        }
+
+                                        <div class="services-placeholder"
+                                             id="servicesPlaceholder">
+                                            <i class="bi bi-clipboard2-plus"></i>
+                                            Elegí una especialidad para ver sus prestaciones.
+                                        </div>
+
+                                        <div class="services-empty d-none"
+                                             id="servicesEmpty">
+                                            <i class="bi bi-search"></i>
+                                            No se encontraron prestaciones.
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                                <div class="selected-services"
+                                     id="selectedServices"></div>
+
+                                <span asp-validation-for="SelectedMedicalServiceIds"
+                                      class="text-danger small"></span>
+
+                                <div class="form-hint mt-2">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Podés seleccionar varias prestaciones. Solo estarán disponibles
+                                    las correspondientes a la especialidad elegida.
+                                </div>
+
+                            </div>
+
                         </div>
 
                         <!-- Información -->
                         <div class="form-info mt-4">
                             <i class="bi bi-lightbulb-fill"></i>
-
                             <div>
                                 <strong>Importante</strong>
                                 <p class="mb-0">
-                                    Primero debe existir una cuenta de usuario con el rol
-                                    Doctor. El registro profesional vincula esa cuenta
-                                    con sus datos laborales.
+                                    Primero debe existir una cuenta de usuario con el rol Doctor.
+                                    El registro profesional vincula esa cuenta con sus datos
+                                    laborales y las prestaciones que podrá realizar.
                                 </p>
                             </div>
                         </div>
@@ -187,4 +399,119 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const specialtySelect = document.getElementById("SpecialtyId");
+            const serviceOptions = Array.from(
+                document.querySelectorAll(".service-option")
+            );
+
+            const searchInput = document.getElementById("serviceSearch");
+            const servicesPlaceholder = document.getElementById("servicesPlaceholder");
+            const servicesEmpty = document.getElementById("servicesEmpty");
+            const selectedServices = document.getElementById("selectedServices");
+            const selectedCount = document.getElementById("selectedServicesCount");
+            const availableCount = document.getElementById("availableServicesCount");
+
+            function updateSelectedServices() {
+
+                const selected = serviceOptions.filter(option =>
+                    option.querySelector(".service-checkbox").checked
+                );
+
+                selectedCount.textContent =
+                    `${selected.length} seleccionada${selected.length === 1 ? "" : "s"}`;
+
+                selectedServices.innerHTML = "";
+
+                selected.forEach(option => {
+
+                    const chip = document.createElement("span");
+                    chip.className = "selected-service-chip";
+
+                    const icon = document.createElement("i");
+                    icon.className = "bi bi-check-circle-fill";
+
+                    chip.appendChild(icon);
+                    chip.appendChild(
+                        document.createTextNode(
+                            option.querySelector(".service-option-name").textContent.trim()
+                        )
+                    );
+
+                    selectedServices.appendChild(chip);
+                });
+
+                serviceOptions.forEach(option => {
+                    const checkbox = option.querySelector(".service-checkbox");
+                    option.classList.toggle("selected", checkbox.checked);
+                });
+            }
+
+            function filterServices() {
+
+                const specialtyId = specialtySelect.value;
+                const searchTerm = searchInput.value.trim().toLowerCase();
+
+                let visibleCount = 0;
+
+                serviceOptions.forEach(option => {
+
+                    const belongsToSpecialty =
+                        specialtyId !== "0" &&
+                        option.dataset.specialtyId === specialtyId;
+
+                    const matchesSearch =
+                        option.dataset.serviceName.includes(searchTerm);
+
+                    const visible = belongsToSpecialty && matchesSearch;
+
+                    option.classList.toggle("d-none", !visible);
+
+                    const checkbox = option.querySelector(".service-checkbox");
+
+                    if (!belongsToSpecialty) {
+                        checkbox.checked = false;
+                    }
+
+                    visibleCount++;
+
+                });
+
+                const specialtySelected = specialtyId !== "0";
+
+                servicesPlaceholder.classList.toggle(
+                    "d-none",
+                    specialtySelected
+                );
+
+                servicesEmpty.classList.toggle(
+                    "d-none",
+                    !specialtySelected || visibleCount > 0
+                );
+
+                availableCount.textContent = specialtySelected
+                    ? `${visibleCount} prestaciones disponibles`
+                    : "Seleccioná una especialidad";
+
+                updateSelectedServices();
+            }
+
+            specialtySelect.addEventListener("change", function () {
+                searchInput.value = "";
+                filterServices();
+            });
+
+            searchInput.addEventListener("input", filterServices);
+
+            serviceOptions.forEach(option => {
+                option.querySelector(".service-checkbox")
+                    .addEventListener("change", updateSelectedServices);
+            });
+
+            filterServices();
+        });
+    </script>
 }
