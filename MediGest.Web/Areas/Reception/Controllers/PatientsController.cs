@@ -19,26 +19,38 @@ public class PatientsController : Controller
         _patientService = patientService;
     }
 
-    [HttpGet]
-    public async Task<IActionResult> Index(string? searchTerm)
-    {
-        var allPatients = await _patientService.GetAllAsync();
 
-        var patients = string.IsNullOrWhiteSpace(searchTerm)
-            ? allPatients
-            : await _patientService.SearchAsync(searchTerm);
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? searchTerm,
+        int pageNumber = 1)
+    {
+        const int pageSize = 10;
+
+        var result = await _patientService.GetPagedAsync(
+            searchTerm,
+            pageNumber,
+            pageSize);
 
         var viewModel = new PatientListViewModel
         {
-            Patients = patients,
+            Patients = result.Patients,
             SearchTerm = searchTerm,
-            TotalPatients = allPatients.Count(),
-            ActivePatients = allPatients.Count(p => p.IsActive),
-            InactivePatients = allPatients.Count(p => !p.IsActive)
+
+            TotalPatients = result.TotalPatients,
+            ActivePatients = result.ActivePatients,
+            InactivePatients = result.InactivePatients,
+
+            TotalFilteredPatients = result.TotalFilteredPatients,
+
+            PageNumber = result.PageNumber,
+            PageSize = pageSize,
+            TotalPages = result.TotalPages
         };
 
         return View(viewModel);
     }
+
 
     [HttpGet]
     public IActionResult Create()

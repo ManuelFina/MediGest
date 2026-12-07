@@ -9,6 +9,18 @@ public interface IPatientService
 
     Task<IEnumerable<Patient>> SearchAsync(string searchTerm);
 
+    Task<(
+        IEnumerable<Patient> Patients,
+        int TotalFilteredPatients,
+        int TotalPatients,
+        int ActivePatients,
+        int InactivePatients,
+        int PageNumber,
+        int TotalPages)> GetPagedAsync(
+            string? searchTerm,
+            int pageNumber,
+            int pageSize);
+
     Task<Patient?> GetByIdAsync(int id);
 
     Task<Patient?> GetByDocumentNumberAsync(string documentNumber);

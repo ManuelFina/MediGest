@@ -218,4 +218,69 @@ public class PatientService : IPatientService
 
         return Task.CompletedTask;
     }
+
+
+    public async Task<(
+        IEnumerable<Patient> Patients,
+        int TotalFilteredPatients,
+        int TotalPatients,
+        int ActivePatients,
+        int InactivePatients,
+        int PageNumber,
+        int TotalPages)> GetPagedAsync(
+            string? searchTerm,
+            int pageNumber,
+            int pageSize)
+    {
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Max(1, pageSize);
+
+        var query = _context.Patients.AsNoTracking();
+
+        // Aplicar búsqueda antes de paginar.
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            searchTerm = searchTerm.Trim();
+
+            query = query.Where(p =>
+                p.FirstName.Contains(searchTerm) ||
+                p.LastName.Contains(searchTerm) ||
+                p.DocumentNumber.Contains(searchTerm));
+        }
+
+        var totalFilteredPatients = await query.CountAsync();
+
+        // Contadores generales.
+        var totalPatients = await _context.Patients.CountAsync();
+
+        var activePatients = await _context.Patients
+            .CountAsync(p => p.IsActive);
+
+        var inactivePatients = await _context.Patients
+            .CountAsync(p => !p.IsActive);
+
+        var totalPages = Math.Max(
+            1,
+            (int)Math.Ceiling(totalFilteredPatients / (double)pageSize));
+
+        // Evitar páginas fuera del rango.
+        pageNumber = Math.Min(pageNumber, totalPages);
+
+        var patients = await query
+            .OrderBy(p => p.LastName)
+            .ThenBy(p => p.FirstName)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (
+            patients,
+            totalFilteredPatients,
+            totalPatients,
+            activePatients,
+            inactivePatients,
+            pageNumber,
+            totalPages);
+    }
+
 }
