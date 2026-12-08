@@ -7,7 +7,11 @@ using MediGest.Web.ViewModels.Invoices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 using System.Security.Claims;
+using System.Globalization;
 
 namespace MediGest.Web.Areas.Reception.Controllers;
 
@@ -232,6 +236,310 @@ public class InvoicesController : Controller
         return View(viewModel);
     }
 
+    // DESCARGA DE FACTURA PDF
+
+    [HttpGet]
+    public async Task<IActionResult> DownloadPdf(int id)
+    {
+        var invoice = await _invoiceService.GetByIdAsync(id);
+
+        if (invoice is null)
+        {
+            return NotFound();
+        }
+
+        var culture = new CultureInfo("es-AR");
+
+        var paidAmount = invoice.Payments.Sum(p => p.Amount);
+
+        var pendingAmount = Math.Max(
+            0,
+            invoice.PatientAmount - paidAmount);
+
+        var statusLabel = invoice.Status switch
+        {
+            InvoiceStatus.Pending => "Pendiente",
+            InvoiceStatus.PartiallyPaid => "Pago parcial",
+            InvoiceStatus.Paid => "Pagada",
+            InvoiceStatus.Cancelled => "Anulada",
+            _ => "Desconocido"
+        };
+
+        var document = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(35);
+                page.DefaultTextStyle(x => x.FontSize(9));
+
+                page.Header().Column(column =>
+                {
+                    column.Item()
+                        .Text("MediGest")
+                        .FontSize(24)
+                        .Bold()
+                        .FontColor(Colors.Blue.Medium);
+
+                    column.Item()
+                        .Text("Sistema de gestión médica")
+                        .FontSize(10)
+                        .FontColor(Colors.Grey.Medium);
+
+                    column.Item()
+                        .PaddingTop(10)
+                        .LineHorizontal(1)
+                        .LineColor(Colors.Grey.Lighten2);
+                });
+
+                page.Content()
+                    .PaddingVertical(20)
+                    .Column(column =>
+                    {
+                        column.Spacing(12);
+
+                        column.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(info =>
+                            {
+                                info.Item()
+                                    .Text("COMPROBANTE")
+                                    .FontSize(10)
+                                    .Bold();
+
+                                info.Item()
+                                    .Text(invoice.Number)
+                                    .FontSize(18)
+                                    .Bold();
+
+                                info.Item()
+                                    .Text($"Estado: {statusLabel}");
+                            });
+
+                            row.ConstantItem(150)
+                                .AlignRight()
+                                .Column(info =>
+                                {
+                                    info.Item()
+                                        .Text("Fecha de emisión")
+                                        .FontColor(Colors.Grey.Medium);
+
+                                    info.Item().Text(
+                                        invoice.IssueDate.ToString("dd/MM/yyyy"));
+                                });
+                        });
+
+                        column.Item()
+                            .PaddingTop(5)
+                            .LineHorizontal(1);
+
+                        // DATOS DEL PACIENTE
+
+                        column.Item()
+                            .Text("DATOS DEL PACIENTE")
+                            .Bold()
+                            .FontSize(11);
+
+                        column.Item().Text(
+                            $"Nombre: {invoice.Patient.LastName}, {invoice.Patient.FirstName}");
+
+                        column.Item().Text(
+                            $"Documento: {invoice.Patient.DocumentNumber}");
+
+                        column.Item().Text(
+                            $"Teléfono: {invoice.Patient.PhoneNumber ?? "No informado"}");
+
+                        // COBERTURA MÉDICA
+
+                        column.Item()
+                            .PaddingTop(5)
+                            .Text("COBERTURA MÉDICA")
+                            .Bold()
+                            .FontSize(11);
+
+                        if (invoice.PatientAffiliation is not null)
+                        {
+                            column.Item().Text(
+                                $"Obra social: {invoice.PatientAffiliation.HealthInsurance.Name}");
+
+                            column.Item().Text(
+                                $"Plan: {invoice.PatientAffiliation.HealthPlan.Name}");
+
+                            column.Item().Text(
+                                $"Número de afiliado: {invoice.PatientAffiliation.MembershipNumber}");
+                        }
+                        else
+                        {
+                            column.Item().Text("Atención particular");
+                        }
+
+                        // PRESTACIONES
+
+                        column.Item()
+                            .PaddingTop(10)
+                            .Text("PRESTACIONES FACTURADAS")
+                            .Bold()
+                            .FontSize(11);
+
+                        column.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.RelativeColumn(3);
+                                columns.RelativeColumn(1);
+                                columns.RelativeColumn(1.5f);
+                                columns.RelativeColumn(1.5f);
+                            });
+
+                            table.Header(header =>
+                            {
+                                header.Cell()
+                                    .Element(HeaderCell)
+                                    .Text("Prestación");
+
+                                header.Cell()
+                                    .Element(HeaderCell)
+                                    .AlignRight()
+                                    .Text("Cant.");
+
+                                header.Cell()
+                                    .Element(HeaderCell)
+                                    .AlignRight()
+                                    .Text("Precio");
+
+                                header.Cell()
+                                    .Element(HeaderCell)
+                                    .AlignRight()
+                                    .Text("Subtotal");
+                            });
+
+                            foreach (var detail in invoice.Details)
+                            {
+                                table.Cell()
+                                    .Element(BodyCell)
+                                    .Text(detail.Description);
+
+                                table.Cell()
+                                    .Element(BodyCell)
+                                    .AlignRight()
+                                    .Text(detail.Quantity.ToString());
+
+                                table.Cell()
+                                    .Element(BodyCell)
+                                    .AlignRight()
+                                    .Text(detail.UnitPrice.ToString("C2", culture));
+
+                                table.Cell()
+                                    .Element(BodyCell)
+                                    .AlignRight()
+                                    .Text(detail.Subtotal.ToString("C2", culture));
+                            }
+                        });
+
+                        // RESUMEN DE IMPORTES
+
+                        column.Item()
+                            .PaddingTop(10)
+                            .Text("RESUMEN DE IMPORTES")
+                            .Bold()
+                            .FontSize(11);
+
+                        AddAmountRow(
+                            column, "Subtotal", invoice.Subtotal, culture);
+
+                        AddAmountRow(
+                            column, "Cobertura médica",
+                            -invoice.CoverageAmount, culture);
+
+                        AddAmountRow(
+                            column, "A cargo del paciente",
+                            invoice.PatientAmount, culture);
+
+                        AddAmountRow(
+                            column, "Total abonado",
+                            paidAmount, culture);
+
+                        AddAmountRow(
+                            column, "Saldo pendiente",
+                            pendingAmount, culture);
+
+                        // HISTORIAL DE PAGOS
+
+                        column.Item()
+                            .PaddingTop(10)
+                            .Text("HISTORIAL DE PAGOS")
+                            .Bold()
+                            .FontSize(11);
+
+                        if (invoice.Payments.Any())
+                        {
+                            foreach (var payment in invoice.Payments
+                                .OrderByDescending(p => p.PaymentDate))
+                            {
+                                var method = payment.Method switch
+                                {
+                                    PaymentMethod.Cash => "Efectivo",
+                                    PaymentMethod.DebitCard => "Tarjeta de débito",
+                                    PaymentMethod.CreditCard => "Tarjeta de crédito",
+                                    PaymentMethod.BankTransfer => "Transferencia",
+                                    PaymentMethod.Other => "Otro",
+                                    _ => "Desconocido"
+                                };
+
+                                column.Item().Row(row =>
+                                {
+                                    row.RelativeItem().Text(
+                                        $"{payment.PaymentDate:dd/MM/yyyy} - {method}");
+
+                                    row.ConstantItem(110)
+                                        .AlignRight()
+                                        .Text(payment.Amount.ToString("C2", culture));
+                                });
+                            }
+                        }
+                        else
+                        {
+                            column.Item()
+                                .Text("Todavía no se registraron pagos.")
+                                .FontColor(Colors.Grey.Medium);
+                        }
+
+                        // OBSERVACIONES
+
+                        if (!string.IsNullOrWhiteSpace(invoice.Notes))
+                        {
+                            column.Item()
+                                .PaddingTop(10)
+                                .Text("OBSERVACIONES")
+                                .Bold()
+                                .FontSize(11);
+
+                            column.Item().Text(invoice.Notes);
+                        }
+                    });
+
+                page.Footer()
+                    .AlignCenter()
+                    .Text(text =>
+                    {
+                        text.Span(
+                            "MediGest - Comprobante interno de prestaciones médicas")
+                            .FontSize(8)
+                            .FontColor(Colors.Grey.Medium);
+                    });
+            });
+        });
+
+        var pdfBytes = document.GeneratePdf();
+
+        var fileName = $"Factura-{invoice.Number}.pdf";
+
+        return File(
+            pdfBytes,
+            "application/pdf",
+            fileName);
+    }
+
     [HttpGet]
     public async Task<IActionResult> RegisterPayment(int invoiceId)
     {
@@ -275,7 +583,6 @@ public class InvoicesController : Controller
 
         return View(viewModel);
     }
-
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -360,7 +667,6 @@ public class InvoicesController : Controller
             return View(viewModel);
         }
     }
-
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -469,5 +775,39 @@ public class InvoicesController : Controller
         viewModel.PendingAmount = Math.Max(
             0,
             invoice.PatientAmount - paidAmount);
+    }
+
+    // HELPERS PARA EL PDF
+
+    private static IContainer HeaderCell(IContainer container)
+    {
+        return container
+            .Background(Colors.Blue.Lighten4)
+            .Padding(5)
+            .DefaultTextStyle(x => x.Bold());
+    }
+
+    private static IContainer BodyCell(IContainer container)
+    {
+        return container
+            .BorderBottom(1)
+            .BorderColor(Colors.Grey.Lighten2)
+            .Padding(5);
+    }
+
+    private static void AddAmountRow(
+        ColumnDescriptor column,
+        string label,
+        decimal amount,
+        CultureInfo culture)
+    {
+        column.Item().Row(row =>
+        {
+            row.RelativeItem().Text(label);
+
+            row.ConstantItem(130)
+                .AlignRight()
+                .Text(amount.ToString("C2", culture));
+        });
     }
 }

@@ -51,11 +51,20 @@
             </a>
 
             <button type="button"
-                    class="btn btn-outline-danger"
+                    class="btn btn-outline-secondary"
                     onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>
+                Imprimir
+            </button>
+
+            <a asp-area="Reception"
+               asp-controller="Invoices"
+               asp-action="DownloadPdf"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-danger">
                 <i class="bi bi-file-pdf me-1"></i>
                 Descargar PDF
-            </button>
+            </a>
 
             @if (Model.Status != InvoiceStatus.Cancelled &&
                  Model.PendingAmount > 0)
@@ -514,8 +523,8 @@
         </div>
     }
 
-    <!-- Acciones inferiores -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+    <!-- Acción inferior -->
+    <div class="d-flex justify-content-start align-items-center gap-2 mb-4 no-print">
 
         <a asp-area="Reception"
            asp-controller="Invoices"
@@ -525,30 +534,9 @@
             Volver al listado
         </a>
 
-        @if (Model.Status != InvoiceStatus.Cancelled &&
-             !Model.Payments.Any())
-        {
-            <form asp-area="Reception"
-                  asp-controller="Invoices"
-                  asp-action="Cancel"
-                  asp-route-id="@Model.Id"
-                  method="post"
-                  onsubmit="return confirm('¿Estás seguro de que deseas anular esta factura? Esta acción no se puede deshacer.');">
-
-                @Html.AntiForgeryToken()
-
-                <button type="submit" class="btn btn-outline-danger">
-                    <i class="bi bi-x-circle me-1"></i>
-                    Anular factura
-                </button>
-
-            </form>
-        }
-
     </div>
 
 </div>
-
 
 @section Styles {
     <style>
