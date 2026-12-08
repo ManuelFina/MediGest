@@ -1,186 +1,624 @@
 ﻿
-@model IEnumerable<MediGest.Web.Models.Entities.Appointment>
+@model MediGest.Web.ViewModels.Appointments.DoctorAppointmentCalendarViewModel
 
 @using MediGest.Web.Models.Enums
+@using System.Globalization
 
 @{
     ViewData["Title"] = "Mi agenda";
 
-    var selectedDate = (DateOnly)ViewBag.SelectedDate;
-    var professionalName = (string)ViewBag.ProfessionalName;
+    var previousWeek = Model.WeekStartDate.AddDays(-7);
+    var nextWeek = Model.WeekStartDate.AddDays(7);
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    var culture = new CultureInfo("es-AR");
+
+    var startHour = Model.StartHour;
+    var endHour = Model.EndHour;
+    var hourHeight = 64;
+    var totalHours = endHour - startHour;
+    var calendarHeight = totalHours * hourHeight;
+
+    var startAttentionUrl = Url.Action(
+        "StartAttention",
+        "Appointments",
+        new { area = "Doctor", id = "__id__" });
 }
 
-<div class="container-fluid">
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/doctor/agenda.css"
+          asp-append-version="true" />
+}
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-fluid doctor-agenda">
+
+    <!-- ENCABEZADO -->
+    <div class="agenda-header">
         <div>
-            <h2 class="fw-bold mb-1">Mi agenda</h2>
-            <p class="text-muted mb-0">
-                Bienvenido, Dr. @professionalName
+            <h2 class="agenda-title">Mi agenda</h2>
+            <p class="agenda-subtitle">
+                Bienvenido, Dr. @Model.ProfessionalName
             </p>
         </div>
 
-        <form asp-action="Index" method="get" class="d-flex gap-2">
-            <input type="date"
-                   name="date"
-                   class="form-control"
-                   value="@selectedDate.ToString("yyyy-MM-dd")" />
-
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-search"></i>
-                Consultar
-            </button>
-        </form>
+        <a asp-area="Doctor"
+           asp-controller="Appointments"
+           asp-action="ClinicalRecords"
+           class="btn btn-outline-primary">
+            <i class="bi bi-journal-medical me-1"></i>
+            Historias clínicas
+        </a>
     </div>
 
+    <!-- INSTRUCCIÓN -->
+    <div class="agenda-instruction">
+        <i class="bi bi-info-circle-fill"></i>
+        <div>
+            <strong>¿Cómo iniciar una consulta?</strong>
+            <div class="small">
+                Seleccioná un turno habilitado en el calendario.
+                Podrás iniciar la atención cuando el paciente se encuentre en espera.
+            </div>
+        </div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="agenda-stats">
+
+        <div class="agenda-stat">
+            <div class="agenda-stat-label">
+                Turnos de la semana
+            </div>
+            <div class="agenda-stat-value">
+                @Model.TotalAppointments
+            </div>
+        </div>
+
+        <div class="agenda-stat">
+            <div class="agenda-stat-label">
+                Pacientes en espera
+            </div>
+            <div class="agenda-stat-value text-info">
+                @Model.WaitingAppointments
+            </div>
+        </div>
+
+        <div class="agenda-stat">
+            <div class="agenda-stat-label">
+                Atenciones completadas
+            </div>
+            <div class="agenda-stat-value text-success">
+                @Model.CompletedAppointments
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CALENDARIO -->
     <div class="card border-0 shadow-sm">
 
-        <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fw-semibold">
-                Turnos del @selectedDate.ToString("dd/MM/yyyy")
-            </h5>
+        <!-- NAVEGACIÓN SEMANAL -->
+        <div class="agenda-toolbar">
+
+            <div>
+                <h5 class="agenda-week-title">
+                    Agenda semanal
+                </h5>
+
+                <small class="text-muted">
+                    @Model.WeekStartDate.ToString("dd/MM/yyyy")
+                    -
+                    @Model.WeekEndDate.ToString("dd/MM/yyyy")
+                </small>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <a asp-action="Index"
+                   asp-route-date="@previousWeek.ToString("yyyy-MM-dd")"
+                   class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-chevron-left"></i>
+                    Anterior
+                </a>
+
+                <a asp-action="Index"
+                   asp-route-date="@today.ToString("yyyy-MM-dd")"
+                   class="btn btn-sm btn-primary">
+                    Hoy
+                </a>
+
+                <a asp-action="Index"
+                   asp-route-date="@nextWeek.ToString("yyyy-MM-dd")"
+                   class="btn btn-sm btn-outline-secondary">
+                    Siguiente
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+
+            </div>
+
         </div>
 
-        <div class="card-body">
+        <!-- LEYENDA DE ESTADOS -->
+        <div class="agenda-legend">
 
-            @if (!Model.Any())
-            {
-                <div class="text-center py-5">
-                    <i class="bi bi-calendar-x display-4 text-muted"></i>
+            <div class="legend-item">
+                <span class="legend-color legend-pending"></span>
+                Pendiente
+            </div>
 
-                    <h5 class="mt-3">No hay turnos para esta fecha</h5>
+            <div class="legend-item">
+                <span class="legend-color legend-confirmed"></span>
+                Confirmado
+            </div>
 
-                    <p class="text-muted mb-0">
-                        No tenés consultas programadas para el día seleccionado.
-                    </p>
+            <div class="legend-item">
+                <span class="legend-color legend-waiting"></span>
+                En espera
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-color legend-completed"></span>
+                Completado
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-color legend-cancelled"></span>
+                Cancelado
+            </div>
+
+            <div class="legend-item">
+                <span class="legend-color legend-noshow"></span>
+                Ausente
+            </div>
+
+        </div>
+
+        <!-- GRILLA DEL CALENDARIO -->
+        <div class="agenda-calendar-container">
+
+            <div class="doctor-calendar">
+
+                <!-- DÍAS -->
+                <div class="calendar-header">
+
+                    <div class="calendar-header-spacer"></div>
+
+                    @foreach (var day in Model.WeekDays)
+                    {
+                        var isToday = day == today;
+
+                        <div class="calendar-day-header @(isToday ? "is-today" : "")">
+
+                            <span class="calendar-day-name">
+                                @day.ToString("dddd", culture)
+                            </span>
+
+                            <span class="calendar-day-number">
+                                @day.Day
+                            </span>
+
+                        </div>
+                    }
+
                 </div>
-            }
-            else
-            {
-                <div class="table-responsive">
 
-                    <table class="table table-hover align-middle">
+                <!-- HORARIOS Y TURNOS -->
+                <div class="calendar-body">
 
-                        <thead class="table-light">
-                            <tr>
-                                <th>Horario</th>
-                                <th>Paciente</th>
-                                <th>Documento</th>
-                                <th>Estado</th>
-                                <th class="text-end">Acciones</th>
-                            </tr>
-                        </thead>
+                    <!-- HORARIOS -->
+                    <div class="calendar-time-column"
+                         style="--calendar-height: @(calendarHeight)px">
 
-                        <tbody>
-                            @foreach (var appointment in Model.OrderBy(a => a.StartTime))
+                        @for (var hour = startHour; hour <= endHour; hour++)
+                        {
+                            <span class="calendar-time-label"
+                                  style="top: @((hour - startHour) * hourHeight)px">
+                                @($"{hour:00}:00")
+                            </span>
+                        }
+
+                    </div>
+
+                    <!-- DÍAS -->
+                    @foreach (var day in Model.WeekDays)
+                    {
+                        <div class="calendar-day-column"
+                             style="--calendar-height: @(calendarHeight)px">
+
+                            @foreach (var appointment in Model.Appointments
+                                .Where(a => a.AppointmentDate == day)
+                                .OrderBy(a => a.StartTime))
                             {
-                                <tr>
-                                    <td>
-                                        <span class="fw-semibold">
-                                            @appointment.StartTime.ToString("HH:mm")
-                                        </span>
+                                var appointmentStart =
+                                    appointment.StartTime.Hour * 60 +
+                                    appointment.StartTime.Minute;
 
-                                        <span class="text-muted">
-                                            - @appointment.EndTime.ToString("HH:mm")
-                                        </span>
-                                    </td>
+                                var appointmentEnd =
+                                    appointment.EndTime.Hour * 60 +
+                                    appointment.EndTime.Minute;
 
-                                    <td>
-                                        @appointment.Patient.LastName,
-                                        @appointment.Patient.FirstName
-                                    </td>
+                                var calendarStart = startHour * 60;
+                                var calendarEnd = endHour * 60;
 
-                                    <td>
-                                        @appointment.Patient.DocumentNumber
-                                    </td>
+                                var visibleStart = Math.Max(
+                                    appointmentStart,
+                                    calendarStart);
 
-                                    <td>
-                                        @switch (appointment.Status)
-                                        {
-                                            case AppointmentStatus.Pending:
-                                                <span class="badge bg-warning text-dark">
-                                                    Pendiente
-                                                </span>
-                                                break;
+                                var visibleEnd = Math.Min(
+                                    appointmentEnd,
+                                    calendarEnd);
 
-                                            case AppointmentStatus.Confirmed:
-                                                <span class="badge bg-primary">
-                                                    Confirmado
-                                                </span>
-                                                break;
+                                if (visibleEnd <= visibleStart)
+                                {
+                                    continue;
+                                }
 
-                                            case AppointmentStatus.Waiting:
-                                                <span class="badge bg-info text-dark">
-                                                    En espera
-                                                </span>
-                                                break;
+                                var top = (visibleStart - calendarStart)
+                                    * hourHeight / 60.0;
 
-                                            case AppointmentStatus.Completed:
-                                                <span class="badge bg-success">
-                                                    Completado
-                                                </span>
-                                                break;
+                                var height = Math.Max(
+                                    (visibleEnd - visibleStart)
+                                        * hourHeight / 60.0,
+                                    40);
 
-                                            case AppointmentStatus.Cancelled:
-                                                <span class="badge bg-danger">
-                                                    Cancelado
-                                                </span>
-                                                break;
+                                var statusClass = "event-pending";
+                                var statusLabel = "Pendiente";
 
-                                            case AppointmentStatus.NoShow:
-                                                <span class="badge bg-secondary">
-                                                    Ausente
-                                                </span>
-                                                break;
-                                        }
-                                    </td>
+                                switch (appointment.Status)
+                                {
+                                    case AppointmentStatus.Pending:
+                                        statusClass = "event-pending";
+                                        statusLabel = "Pendiente";
+                                        break;
 
-                                    <td class="text-end">
-                                        @if (appointment.Status == AppointmentStatus.Waiting)
-                                        {
-                                            <a asp-action="StartAttention"
-                                               asp-route-id="@appointment.Id"
-                                               class="btn btn-sm btn-primary">
-                                                <i class="bi bi-clipboard2-pulse"></i>
-                                                Iniciar atención
-                                            </a>
-                                        }
-                                        else if (appointment.Status == AppointmentStatus.Completed)
-                                        {
-                                            <span class="text-success">
-                                                <i class="bi bi-check-circle-fill"></i>
-                                                Atención finalizada
-                                            </span>
-                                        }
-                                        else if (appointment.Status == AppointmentStatus.Cancelled)
-                                        {
-                                            <span class="text-muted">
-                                                Turno cancelado
-                                            </span>
-                                        }
-                                        else if (appointment.Status == AppointmentStatus.NoShow)
-                                        {
-                                            <span class="text-muted">
-                                                Paciente ausente
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted">
-                                                Esperando llegada del paciente
-                                            </span>
-                                        }
-                                    </td>
-                                </tr>
+                                    case AppointmentStatus.Confirmed:
+                                        statusClass = "event-confirmed";
+                                        statusLabel = "Confirmado";
+                                        break;
+
+                                    case AppointmentStatus.Waiting:
+                                        statusClass = "event-waiting";
+                                        statusLabel = "En espera";
+                                        break;
+
+                                    case AppointmentStatus.Completed:
+                                        statusClass = "event-completed";
+                                        statusLabel = "Completado";
+                                        break;
+
+                                    case AppointmentStatus.Cancelled:
+                                        statusClass = "event-cancelled";
+                                        statusLabel = "Cancelado";
+                                        break;
+
+                                    case AppointmentStatus.NoShow:
+                                        statusClass = "event-noshow";
+                                        statusLabel = "Ausente";
+                                        break;
+                                }
+
+                                var patientName =
+                                    $"{appointment.Patient.LastName}, " +
+                                    $"{appointment.Patient.FirstName}";
+
+                                <button type="button"
+                                        class="calendar-event @statusClass"
+                                        style="top: @(top.ToString("0.##", CultureInfo.InvariantCulture))px; height: @(height.ToString("0.##", CultureInfo.InvariantCulture))px"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#appointmentDetailModal"
+                                        data-id="@appointment.Id"
+                                        data-patient="@patientName"
+                                        data-document="@appointment.Patient.DocumentNumber"
+                                        data-date="@appointment.AppointmentDate.ToString("dd/MM/yyyy")"
+                                        data-time="@($"{appointment.StartTime:HH:mm} - {appointment.EndTime:HH:mm}")"
+                                        data-status="@statusLabel"
+                                        data-status-code="@((int)appointment.Status)">
+
+                                    <span class="calendar-event-time">
+                                        @appointment.StartTime.ToString("HH:mm")
+                                    </span>
+
+                                    <span class="calendar-event-patient">
+                                        @patientName
+                                    </span>
+
+                                </button>
                             }
-                        </tbody>
 
-                    </table>
+                        </div>
+                    }
 
                 </div>
-            }
+
+            </div>
 
         </div>
+
+        @if (!Model.Appointments.Any())
+        {
+            <div class="agenda-empty">
+                <i class="bi bi-calendar-x"></i>
+                <strong>No hay turnos para esta semana</strong>
+                <div class="small">
+                    No tenés consultas programadas en el período seleccionado.
+                </div>
+            </div>
+        }
+
     </div>
 
 </div>
+
+<!-- MODAL DE DETALLE DEL TURNO -->
+<div class="modal fade"
+     id="appointmentDetailModal"
+     tabindex="-1"
+     aria-labelledby="appointmentDetailModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold"
+                        id="appointmentDetailModalLabel">
+                        Detalle del turno
+                    </h5>
+
+                    <small class="text-muted">
+                        Información de la consulta seleccionada
+                    </small>
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Cerrar">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="appointment-detail-row">
+                    <i class="bi bi-person"></i>
+                    <div>
+                        <span class="appointment-detail-label">
+                            Paciente
+                        </span>
+                        <span class="appointment-detail-value"
+                              id="detailPatient">
+                        </span>
+                    </div>
+                </div>
+
+                <div class="appointment-detail-row">
+                    <i class="bi bi-card-text"></i>
+                    <div>
+                        <span class="appointment-detail-label">
+                            Documento
+                        </span>
+                        <span class="appointment-detail-value"
+                              id="detailDocument">
+                        </span>
+                    </div>
+                </div>
+
+                <div class="appointment-detail-row">
+                    <i class="bi bi-calendar3"></i>
+                    <div>
+                        <span class="appointment-detail-label">
+                            Fecha
+                        </span>
+                        <span class="appointment-detail-value"
+                              id="detailDate">
+                        </span>
+                    </div>
+                </div>
+
+                <div class="appointment-detail-row">
+                    <i class="bi bi-clock"></i>
+                    <div>
+                        <span class="appointment-detail-label">
+                            Horario
+                        </span>
+                        <span class="appointment-detail-value"
+                              id="detailTime">
+                        </span>
+                    </div>
+                </div>
+
+                <div class="appointment-detail-row mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    <div>
+                        <span class="appointment-detail-label">
+                            Estado del turno
+                        </span>
+                        <span class="badge"
+                              id="detailStatus">
+                        </span>
+                    </div>
+                </div>
+
+                <div id="attentionMessage"
+                     class="alert alert-info mt-4 mb-0 d-none">
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cerrar
+                </button>
+
+                <a id="startAttentionButton"
+                   href="#"
+                   class="btn btn-primary d-none">
+                    <i class="bi bi-clipboard2-pulse me-1"></i>
+                    Iniciar atención
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const appointmentModal =
+                document.getElementById("appointmentDetailModal");
+
+            if (!appointmentModal) {
+                return;
+            }
+
+            const detailPatient =
+                document.getElementById("detailPatient");
+
+            const detailDocument =
+                document.getElementById("detailDocument");
+
+            const detailDate =
+                document.getElementById("detailDate");
+
+            const detailTime =
+                document.getElementById("detailTime");
+
+            const detailStatus =
+                document.getElementById("detailStatus");
+
+            const attentionMessage =
+                document.getElementById("attentionMessage");
+
+            const startAttentionButton =
+                document.getElementById("startAttentionButton");
+
+            const startAttentionUrl =
+                @Html.Raw(System.Text.Json.JsonSerializer.Serialize(startAttentionUrl));
+
+            appointmentModal.addEventListener("show.bs.modal", function (event) {
+
+                const button = event.relatedTarget;
+
+                if (!button) {
+                    return;
+                }
+
+                const appointmentId = button.dataset.id;
+                const statusCode = Number(button.dataset.statusCode);
+
+                detailPatient.textContent =
+                    button.dataset.patient || "";
+
+                detailDocument.textContent =
+                    button.dataset.document || "";
+
+                detailDate.textContent =
+                    button.dataset.date || "";
+
+                detailTime.textContent =
+                    button.dataset.time || "";
+
+                detailStatus.textContent =
+                    button.dataset.status || "";
+
+                detailStatus.className = "badge";
+
+                attentionMessage.classList.add("d-none");
+                startAttentionButton.classList.add("d-none");
+
+                switch (statusCode) {
+
+                    case @((int)AppointmentStatus.Waiting):
+
+                        detailStatus.classList.add("bg-info", "text-dark");
+
+                        attentionMessage.textContent =
+                            "El paciente se encuentra en espera. Podés comenzar a registrar la atención.";
+
+                        attentionMessage.className =
+                            "alert alert-info mt-4 mb-0";
+
+                        startAttentionButton.href =
+                            startAttentionUrl.replace("__id__", appointmentId);
+
+                        startAttentionButton.classList.remove("d-none");
+
+                        break;
+
+                    case @((int)AppointmentStatus.Pending):
+
+                        detailStatus.classList.add("bg-warning", "text-dark");
+
+                        attentionMessage.textContent =
+                            "El turno todavía está pendiente. El paciente debe presentarse y ser registrado en recepción antes de iniciar la atención.";
+
+                        attentionMessage.className =
+                            "alert alert-warning mt-4 mb-0";
+
+                        break;
+
+                    case @((int)AppointmentStatus.Confirmed):
+
+                        detailStatus.classList.add("bg-primary");
+
+                        attentionMessage.textContent =
+                            "El turno está confirmado. Podrás iniciar la atención cuando el paciente llegue y recepción lo registre en espera.";
+
+                        attentionMessage.className =
+                            "alert alert-primary mt-4 mb-0";
+
+                        break;
+
+                    case @((int)AppointmentStatus.Completed):
+
+                        detailStatus.classList.add("bg-success");
+
+                        attentionMessage.textContent =
+                            "La atención de este turno ya fue registrada.";
+
+                        attentionMessage.className =
+                            "alert alert-success mt-4 mb-0";
+
+                        break;
+
+                    case @((int)AppointmentStatus.Cancelled):
+
+                        detailStatus.classList.add("bg-danger");
+
+                        attentionMessage.textContent =
+                            "Este turno fue cancelado y no permite iniciar una atención.";
+
+                        attentionMessage.className =
+                            "alert alert-danger mt-4 mb-0";
+
+                        break;
+
+                    case @((int)AppointmentStatus.NoShow):
+
+                        detailStatus.classList.add("bg-secondary");
+
+                        attentionMessage.textContent =
+                            "El paciente fue registrado como ausente. No se puede iniciar la atención.";
+
+                        attentionMessage.className =
+                            "alert alert-secondary mt-4 mb-0";
+
+                        break;
+                }
+
+            });
+
+        });
+    </script>
+}

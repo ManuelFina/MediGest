@@ -3,6 +3,7 @@ using MediGest.Web.Models.Entities;
 using MediGest.Web.Models.Enums;
 using MediGest.Web.Models.Identity;
 using MediGest.Web.Services.Interfaces;
+using MediGest.Web.ViewModels.Appointments;
 using MediGest.Web.ViewModels.ClinicalRecords;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +29,7 @@ public class AppointmentsController : Controller
         _clinicalRecordService = clinicalRecordService;
     }
 
+
     [HttpGet]
     public async Task<IActionResult> Index(DateOnly? date)
     {
@@ -39,17 +41,42 @@ public class AppointmentsController : Controller
         var selectedDate = date ??
             DateOnly.FromDateTime(DateTime.Today);
 
-        var appointments = await _appointmentService.GetByProfessionalAsync(
-            professional.Id,
-            selectedDate);
+        // Calcular el lunes de la semana seleccionada.
+        var weekStartDate = selectedDate.AddDays(
+            -(((int)selectedDate.DayOfWeek + 6) % 7));
 
-        ViewBag.SelectedDate = selectedDate;
-        ViewBag.ProfessionalName =
-            $"{professional.ApplicationUser.LastName}, " +
-            $"{professional.ApplicationUser.FirstName}";
+        var weekEndDate = weekStartDate.AddDays(6);
 
-        return View(appointments);
+        var appointments =
+            await _appointmentService.GetByProfessionalBetweenDatesAsync(
+                professional.Id,
+                weekStartDate,
+                weekEndDate);
+
+        var weekDays = Enumerable.Range(0, 7)
+            .Select(offset => weekStartDate.AddDays(offset))
+            .ToList();
+
+        var viewModel = new DoctorAppointmentCalendarViewModel
+        {
+            SelectedDate = selectedDate,
+            WeekStartDate = weekStartDate,
+            WeekEndDate = weekEndDate,
+            WeekDays = weekDays,
+            Appointments = appointments,
+            ProfessionalName =
+                $"{professional.ApplicationUser.LastName}, " +
+                $"{professional.ApplicationUser.FirstName}",
+            TotalAppointments = appointments.Count(),
+            WaitingAppointments = appointments.Count(a =>
+                a.Status == AppointmentStatus.Waiting),
+            CompletedAppointments = appointments.Count(a =>
+                a.Status == AppointmentStatus.Completed)
+        };
+
+        return View(viewModel);
     }
+
 
     [HttpGet]
     public async Task<IActionResult> ClinicalRecords()
@@ -181,7 +208,7 @@ public class AppointmentsController : Controller
             }
 
             TempData["Success"] =
-                "Atención registrada correctamente. Ahora podés generar los documentos médicos.";
+                "La atención médica fue registrada correctamente y la historia clínica fue guardada. Ahora podés generar la receta médica o la constancia correspondiente.";
 
             return RedirectToAction(
                 "Documents",

@@ -13,6 +13,11 @@ public interface IAppointmentService
         int professionalId,
         DateOnly? date = null);
 
+    Task<IEnumerable<Appointment>> GetByProfessionalBetweenDatesAsync(
+        int professionalId,
+        DateOnly startDate,
+        DateOnly endDate);
+
     Task<IEnumerable<Appointment>> GetByPatientAsync(int patientId);
 
     Task<Appointment?> GetByIdAsync(int id);
@@ -45,7 +50,6 @@ public interface IAppointmentService
         string changedByUserId);
 
     Task<IEnumerable<Appointment>> GetReadyForDoctorAsync(
-    int professionalId,
-    DateOnly? date = null);
-
+        int professionalId,
+        DateOnly? date = null);
 }

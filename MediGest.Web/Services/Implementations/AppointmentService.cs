@@ -82,6 +82,33 @@ public class AppointmentService : IAppointmentService
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<Appointment>> GetByProfessionalBetweenDatesAsync(
+        int professionalId,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        if (startDate > endDate)
+        {
+            throw new ArgumentException(
+                "La fecha de inicio no puede ser posterior a la fecha de finalización.");
+        }
+
+        await MarkExpiredAppointmentsAsNoShowAsync();
+
+        return await _context.Appointments
+            .AsNoTracking()
+            .Include(a => a.Patient)
+            .Include(a => a.Professional)
+                .ThenInclude(p => p.ApplicationUser)
+            .Where(a =>
+                a.ProfessionalId == professionalId &&
+                a.AppointmentDate >= startDate &&
+                a.AppointmentDate <= endDate)
+            .OrderBy(a => a.AppointmentDate)
+            .ThenBy(a => a.StartTime)
+            .ToListAsync();
+    }
+
     public async Task<IEnumerable<Appointment>> GetReadyForDoctorAsync(
         int professionalId,
         DateOnly? date = null)
