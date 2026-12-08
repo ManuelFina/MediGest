@@ -310,13 +310,7 @@ public class AppointmentService : IAppointmentService
     {
         ValidateUserId(changedByUserId);
 
-        if (string.IsNullOrWhiteSpace(reason))
-        {
-            throw new BusinessException(
-                "Debe indicar el motivo de cancelación.");
-        }
-
-        reason = reason.Trim();
+        reason = reason?.Trim() ?? string.Empty;
 
         if (reason.Length > 250)
         {
@@ -324,14 +318,81 @@ public class AppointmentService : IAppointmentService
                 "El motivo de cancelación no puede superar los 250 caracteres.");
         }
 
-        await ChangeStatusAsync(
-            id,
-            AppointmentStatus.Cancelled,
-            $"Turno cancelado. Motivo: {reason}",
-            changedByUserId,
-            false,
-            AppointmentStatus.Pending,
-            AppointmentStatus.Confirmed);
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
+        var appointment = await _context.Appointments
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (appointment is null)
+        {
+            throw new BusinessException("El turno no existe.");
+        }
+
+        if (appointment.Status != AppointmentStatus.Pending &&
+            appointment.Status != AppointmentStatus.Confirmed)
+        {
+            throw new BusinessException(
+                "No se puede cancelar un turno que ya fue cancelado, completado, puesto en espera o marcado como ausente.");
+        }
+
+        // Buscar la factura asociada al turno.
+        var invoiceDetail = await _context.InvoiceDetails
+            .Include(d => d.Invoice)
+                .ThenInclude(i => i.Payments)
+            .Include(d => d.Invoice)
+                .ThenInclude(i => i.Details)
+            .FirstOrDefaultAsync(d => d.AppointmentId == id);
+
+        if (invoiceDetail is not null)
+        {
+            var invoice = invoiceDetail.Invoice;
+
+            // No permitir la cancelación automática si ya existen pagos.
+            if (invoice.Payments.Any())
+            {
+                throw new BusinessException(
+                    "No se puede cancelar el turno porque su factura ya tiene pagos registrados. Debe resolver primero la situación de facturación.");
+            }
+
+            // Si la factura todavía no está anulada, validar su estado.
+            if (invoice.Status != InvoiceStatus.Cancelled)
+            {
+                if (invoice.Status != InvoiceStatus.Pending)
+                {
+                    throw new BusinessException(
+                        "No se puede cancelar el turno porque su factura ya no se encuentra pendiente.");
+                }
+
+                // Evitar anular otras prestaciones de la misma factura.
+                if (invoice.Details.Count != 1)
+                {
+                    throw new BusinessException(
+                        "No se puede cancelar el turno automáticamente porque su factura incluye otras prestaciones. Debe resolver primero la facturación.");
+                }
+
+                invoice.Status = InvoiceStatus.Cancelled;
+            }
+        }
+
+        // Cancelar el turno.
+        appointment.Status = AppointmentStatus.Cancelled;
+        appointment.UpdatedAt = DateTime.UtcNow;
+
+        var description = string.IsNullOrWhiteSpace(reason)
+            ? "Turno cancelado."
+            : $"Turno cancelado. Motivo: {reason}";
+
+        appointment.History.Add(new AppointmentHistory
+        {
+            Description = description,
+            ChangedAt = DateTime.UtcNow,
+            ChangedByUserId = changedByUserId
+        });
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     public async Task RescheduleAsync(

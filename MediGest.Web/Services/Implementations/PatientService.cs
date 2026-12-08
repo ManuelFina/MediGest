@@ -2,6 +2,7 @@
 using MediGest.Web.Data;
 using MediGest.Web.Exceptions;
 using MediGest.Web.Models.Entities;
+using MediGest.Web.Models.Enums;
 using MediGest.Web.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -142,6 +143,21 @@ public class PatientService : IPatientService
                 "El paciente ya se encuentra inactivo.");
         }
 
+        bool hasUnresolvedAppointments = await _context.Appointments
+            .AnyAsync(a =>
+                a.PatientId == id &&
+                (
+                    a.Status == AppointmentStatus.Pending ||
+                    a.Status == AppointmentStatus.Confirmed ||
+                    a.Status == AppointmentStatus.Waiting
+                ));
+
+        if (hasUnresolvedAppointments)
+        {
+            throw new BusinessException(
+                "No se puede desactivar el paciente porque tiene turnos pendientes, confirmados o en espera. Debe resolver o cancelar esos turnos antes de continuar.");
+        }
+
         patient.IsActive = false;
 
         await _context.SaveChangesAsync();
@@ -219,7 +235,6 @@ public class PatientService : IPatientService
         return Task.CompletedTask;
     }
 
-
     public async Task<(
         IEnumerable<Patient> Patients,
         int TotalFilteredPatients,
@@ -282,5 +297,4 @@ public class PatientService : IPatientService
             pageNumber,
             totalPages);
     }
-
 }

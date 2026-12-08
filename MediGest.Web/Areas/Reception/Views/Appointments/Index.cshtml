@@ -838,7 +838,7 @@
     </div>
 </div>
 
-<!-- MODAL -->
+<!-- MODAL DE DETALLE DEL TURNO -->
 <div class="modal fade"
      id="appointmentModal"
      tabindex="-1"
@@ -892,19 +892,18 @@
                     <div id="cancellationReasonContainer" class="mb-3">
                         <label for="cancellationReason"
                                class="form-label fw-semibold">
-                            Motivo de cancelación
+                            Motivo de cancelación (opcional)
                         </label>
 
                         <textarea class="form-control"
                                   id="cancellationReason"
                                   name="reason"
-                                  maxlength="300"
+                                  maxlength="250"
                                   rows="3"
-                                  placeholder="Ingresá el motivo de la cancelación..."
-                                  required></textarea>
+                                  placeholder="Ingresá el motivo de la cancelación (opcional)..."></textarea>
 
                         <div class="form-text">
-                            El motivo quedará registrado en el historial del turno.
+                            Si ingresás un motivo, quedará registrado en el historial del turno.
                         </div>
                     </div>
 
@@ -946,6 +945,8 @@
         const cannotCancelMessage = document.getElementById("cannotCancelMessage");
         const reasonInput = document.getElementById("cancellationReason");
 
+        let cancellationConfirmed = false;
+
         function openAppointment(event) {
 
             const canCancel = event.dataset.canCancel === "true";
@@ -964,11 +965,13 @@
 
             reasonInput.value = "";
 
+            cancellationConfirmed = false;
+
             cancelButton.classList.toggle("d-none", !canCancel);
             reasonContainer.classList.toggle("d-none", !canCancel);
             cannotCancelMessage.classList.toggle("d-none", canCancel);
 
-            reasonInput.required = canCancel;
+            reasonInput.required = false;
 
             modal.show();
         }
@@ -991,23 +994,41 @@
 
         form.addEventListener("submit", function (e) {
 
-            const reason = reasonInput.value.trim();
-
-            if (!reason) {
-                e.preventDefault();
-                alert("El motivo de cancelación es obligatorio.");
-                reasonInput.focus();
+            if (cancellationConfirmed) {
                 return;
             }
 
-            if (!confirm("¿Estás seguro de que querés cancelar este turno?")) {
-                e.preventDefault();
-            }
+            e.preventDefault();
+
+            Swal.fire({
+                title: "¿Cancelar este turno?",
+                text: "El turno quedará cancelado y se actualizará su historial.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Sí, cancelar turno",
+                cancelButtonText: "Volver",
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    confirmButton: "btn btn-danger",
+                    cancelButton: "btn btn-light"
+                },
+                buttonsStyling: false
+            }).then(function (result) {
+
+                if (result.isConfirmed) {
+                    cancellationConfirmed = true;
+                    form.requestSubmit();
+                }
+
+            });
         });
 
         modalElement.addEventListener("hidden.bs.modal", function () {
             form.reset();
+            cancellationConfirmed = false;
         });
+
     });
 </script>
 }

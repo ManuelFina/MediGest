@@ -2,6 +2,7 @@
 using MediGest.Web.Data;
 using MediGest.Web.Exceptions;
 using MediGest.Web.Models.Entities;
+using MediGest.Web.Models.Enums;
 using MediGest.Web.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -214,6 +215,22 @@ public class ProfessionalService : IProfessionalService
         {
             throw new BusinessException(
                 "El profesional ya se encuentra inactivo.");
+        }
+
+        // Verificar si existen turnos que todavía requieren atención.
+        bool hasUnresolvedAppointments = await _context.Appointments
+            .AnyAsync(a =>
+                a.ProfessionalId == id &&
+                (
+                    a.Status == AppointmentStatus.Pending ||
+                    a.Status == AppointmentStatus.Confirmed ||
+                    a.Status == AppointmentStatus.Waiting
+                ));
+
+        if (hasUnresolvedAppointments)
+        {
+            throw new BusinessException(
+                "No se puede desactivar el profesional porque tiene turnos pendientes, confirmados o en espera. Debe resolver o cancelar esos turnos antes de continuar.");
         }
 
         professional.IsActive = false;

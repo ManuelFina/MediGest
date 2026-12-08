@@ -91,6 +91,31 @@ public class PaymentService : IPaymentService
                 "La factura ya se encuentra pagada.");
         }
 
+        // Obtener los turnos asociados a la factura.
+        var appointmentIds = await _context.InvoiceDetails
+            .Where(detail =>
+                detail.InvoiceId == invoice.Id &&
+                detail.AppointmentId.HasValue)
+            .Select(detail => detail.AppointmentId!.Value)
+            .ToListAsync();
+
+        var appointments = await _context.Appointments
+            .Where(appointment =>
+                appointmentIds.Contains(appointment.Id))
+            .ToListAsync();
+
+        // Verificar que los turnos sigan siendo válidos para el cobro.
+        var hasInvalidAppointments = appointments.Any(appointment =>
+            appointment.Status != AppointmentStatus.Pending &&
+            appointment.Status != AppointmentStatus.Waiting &&
+            appointment.Status != AppointmentStatus.Completed);
+
+        if (hasInvalidAppointments)
+        {
+            throw new BusinessException(
+                "No se puede registrar el pago porque uno o más turnos asociados están confirmados, cancelados o tienen inasistencia. Verifique el estado de los turnos antes de continuar.");
+        }
+
         var paidAmount = invoice.Payments.Sum(p => p.Amount);
         var pendingAmount = invoice.PatientAmount - paidAmount;
 
@@ -125,24 +150,15 @@ public class PaymentService : IPaymentService
         // La factura queda completamente pagada.
         invoice.Status = InvoiceStatus.Paid;
 
-        // Obtenemos los turnos asociados a la factura.
-        var appointmentIds = await _context.InvoiceDetails
-            .Where(detail =>
-                detail.InvoiceId == invoice.Id &&
-                detail.AppointmentId.HasValue)
-            .Select(detail => detail.AppointmentId!.Value)
-            .ToListAsync();
-
-        var appointments = await _context.Appointments
-            .Where(appointment =>
-                appointmentIds.Contains(appointment.Id) &&
-                appointment.Status == AppointmentStatus.Pending)
-            .ToListAsync();
-
         var now = DateTime.UtcNow;
 
         foreach (var appointment in appointments)
         {
+            if (appointment.Status != AppointmentStatus.Pending)
+            {
+                continue;
+            }
+
             // El pago también indica que el paciente llegó.
             appointment.Status = AppointmentStatus.Waiting;
             appointment.UpdatedAt = now;
