@@ -55,7 +55,8 @@
 
                             <!-- Plan de cobertura -->
                             <div class="col-md-12">
-                                <label asp-for="HealthPlanId" class="form-label fw-semibold"></label>
+                                <label asp-for="HealthPlanId"
+                                       class="form-label fw-semibold"></label>
 
                                 <select asp-for="HealthPlanId"
                                         asp-items="Model.HealthPlans"
@@ -69,7 +70,8 @@
 
                             <!-- Prestación -->
                             <div class="col-md-12">
-                                <label asp-for="MedicalServiceId" class="form-label fw-semibold"></label>
+                                <label asp-for="MedicalServiceId"
+                                       class="form-label fw-semibold"></label>
 
                                 <select asp-for="MedicalServiceId"
                                         asp-items="Model.MedicalServices"
@@ -81,11 +83,14 @@
                                       class="text-danger small"></span>
                             </div>
 
+                            <!-- Importe -->
                             <div class="col-md-6">
-                                <label asp-for="Amount" class="form-label fw-semibold"></label>
+                                <label asp-for="Amount"
+                                       class="form-label fw-semibold"></label>
 
                                 <div class="input-group">
                                     <span class="input-group-text">$</span>
+
                                     <input asp-for="Amount"
                                            type="number"
                                            min="0.01"
@@ -98,8 +103,10 @@
                                       class="text-danger small"></span>
                             </div>
 
+                            <!-- Fecha de inicio -->
                             <div class="col-md-6">
-                                <label asp-for="ValidFrom" class="form-label fw-semibold"></label>
+                                <label asp-for="ValidFrom"
+                                       class="form-label fw-semibold"></label>
 
                                 <input asp-for="ValidFrom"
                                        type="date"
@@ -107,10 +114,17 @@
 
                                 <span asp-validation-for="ValidFrom"
                                       class="text-danger small"></span>
+
+                                <small id="validFromHelp"
+                                       class="text-muted">
+                                    Seleccioná un plan y una prestación para obtener una fecha sugerida.
+                                </small>
                             </div>
 
+                            <!-- Fecha de finalización -->
                             <div class="col-md-6">
-                                <label asp-for="ValidTo" class="form-label fw-semibold"></label>
+                                <label asp-for="ValidTo"
+                                       class="form-label fw-semibold"></label>
 
                                 <input asp-for="ValidTo"
                                        type="date"
@@ -124,6 +138,7 @@
                                 </small>
                             </div>
 
+                            <!-- Autorización -->
                             <div class="col-md-6 d-flex align-items-center">
                                 <div class="form-check mt-4">
                                     <input asp-for="RequiresAuthorization"
@@ -134,8 +149,10 @@
                                 </div>
                             </div>
 
+                            <!-- Observaciones -->
                             <div class="col-12">
-                                <label asp-for="Notes" class="form-label fw-semibold"></label>
+                                <label asp-for="Notes"
+                                       class="form-label fw-semibold"></label>
 
                                 <textarea asp-for="Notes"
                                           class="form-control"
@@ -158,7 +175,8 @@
                                 Cancelar
                             </a>
 
-                            <button type="submit" class="btn btn-primary">
+                            <button type="submit"
+                                    class="btn btn-primary">
                                 <i class="bi bi-check-circle me-1"></i>
                                 Registrar tarifa
                             </button>
@@ -181,4 +199,104 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const healthPlanSelect =
+                document.getElementById("HealthPlanId");
+
+            const medicalServiceSelect =
+                document.getElementById("MedicalServiceId");
+
+            const validFromInput =
+                document.getElementById("ValidFrom");
+
+            const helpText =
+                document.getElementById("validFromHelp");
+
+            const suggestUrl =
+                '@Url.Action("SuggestStartDate", "HealthPlanTariffs", new { area = "Admin" })';
+
+            async function updateSuggestedDate() {
+
+                const healthPlanId = healthPlanSelect.value;
+                const medicalServiceId = medicalServiceSelect.value;
+
+                if (!healthPlanId || !medicalServiceId) {
+                    helpText.textContent =
+                        "Seleccioná un plan y una prestación para obtener una fecha sugerida.";
+
+                    return;
+                }
+
+                helpText.textContent = "Calculando fecha sugerida...";
+
+                try {
+                    const url = new URL(
+                        suggestUrl,
+                        window.location.origin
+                    );
+
+                    url.searchParams.set(
+                        "healthPlanId",
+                        healthPlanId
+                    );
+
+                    url.searchParams.set(
+                        "medicalServiceId",
+                        medicalServiceId
+                    );
+
+                    const response = await fetch(url);
+
+                    if (!response.ok) {
+                        throw new Error(
+                            "No se pudo consultar el historial de tarifas."
+                        );
+                    }
+
+                    const result = await response.json();
+
+                    if (result.success) {
+
+                        validFromInput.value =
+                            result.suggestedDate;
+
+                        helpText.textContent =
+                            result.message;
+
+                        helpText.classList.remove("text-danger");
+                        helpText.classList.add("text-muted");
+
+                    } else {
+
+                        helpText.textContent =
+                            result.message;
+
+                        helpText.classList.remove("text-muted");
+                        helpText.classList.add("text-danger");
+                    }
+
+                } catch (error) {
+
+                    helpText.textContent =
+                        "No se pudo calcular la fecha automáticamente. Podés ingresarla manualmente.";
+
+                    helpText.classList.remove("text-danger");
+                    helpText.classList.add("text-muted");
+                }
+            }
+
+            healthPlanSelect.addEventListener(
+                "change",
+                updateSuggestedDate
+            );
+
+            medicalServiceSelect.addEventListener(
+                "change",
+                updateSuggestedDate
+            );
+        });
+    </script>
 }

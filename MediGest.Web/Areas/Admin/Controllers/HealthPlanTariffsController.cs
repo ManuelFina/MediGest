@@ -125,6 +125,57 @@ public class HealthPlanTariffsController : Controller
         }
     }
 
+
+    [HttpGet]
+    public async Task<IActionResult> SuggestStartDate(
+        int healthPlanId,
+        int medicalServiceId)
+    {
+        if (healthPlanId <= 0 || medicalServiceId <= 0)
+            return BadRequest();
+
+        var tariffs = await _tariffService.GetByHealthPlanIdAsync(
+            healthPlanId);
+
+        var matchingTariffs = tariffs
+            .Where(t => t.MedicalServiceId == medicalServiceId)
+            .ToList();
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var lastTariff = matchingTariffs
+            .Where(t => t.ValidTo.HasValue)
+            .OrderByDescending(t => t.ValidTo)
+            .FirstOrDefault();
+
+        var suggestedDate = today;
+
+        if (lastTariff?.ValidTo is DateOnly lastValidTo)
+        {
+            if (lastValidTo == DateOnly.MaxValue)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "No es posible calcular una nueva fecha de inicio."
+                });
+            }
+
+            var nextDate = lastValidTo.AddDays(1);
+
+            if (nextDate > suggestedDate)
+                suggestedDate = nextDate;
+        }
+
+        return Json(new
+        {
+            success = true,
+            suggestedDate = suggestedDate.ToString("yyyy-MM-dd"),
+            message = "Fecha de inicio sugerida según el historial de tarifas."
+        });
+    }
+
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Close(int id, DateOnly validTo)
@@ -133,8 +184,18 @@ public class HealthPlanTariffsController : Controller
         {
             await _tariffService.CloseAsync(id, validTo);
 
-            TempData["Success"] =
-                "La vigencia de la tarifa se cerró correctamente.";
+            var updatedTariff = await _tariffService.GetByIdAsync(id);
+
+            if (updatedTariff is null || !updatedTariff.ValidTo.HasValue)
+            {
+                TempData["Error"] =
+                    "La operación se ejecutó, pero la tarifa continúa sin fecha de finalización.";
+            }
+            else
+            {
+                TempData["Success"] =
+                    $"Vigencia cerrada correctamente hasta el {updatedTariff.ValidTo.Value:dd/MM/yyyy}.";
+            }
         }
         catch (BusinessException exception)
         {

@@ -45,64 +45,88 @@
 
             <div class="col-md-6">
                 <label asp-for="HealthInsuranceId" class="form-label fw-semibold"></label>
+
                 <select asp-for="HealthInsuranceId"
                         asp-items="Model.HealthInsurances"
                         class="form-select"
                         id="healthInsuranceSelect">
                     <option value="">Seleccioná una cobertura</option>
                 </select>
+
                 <span asp-validation-for="HealthInsuranceId" class="text-danger"></span>
             </div>
 
             <div class="col-md-6">
                 <label asp-for="HealthPlanId" class="form-label fw-semibold"></label>
+
                 <select asp-for="HealthPlanId"
                         asp-items="Model.HealthPlans"
                         class="form-select"
                         id="healthPlanSelect">
                     <option value="">Seleccioná un plan</option>
                 </select>
+
                 <span asp-validation-for="HealthPlanId" class="text-danger"></span>
             </div>
 
             <div class="col-md-6">
                 <label asp-for="MembershipNumber" class="form-label fw-semibold"></label>
+
                 <input asp-for="MembershipNumber"
                        class="form-control"
                        placeholder="Ej. 123456789" />
+
                 <span asp-validation-for="MembershipNumber" class="text-danger"></span>
             </div>
 
             <div class="col-md-6">
                 <label asp-for="MemberType" class="form-label fw-semibold"></label>
+
                 <select asp-for="MemberType" class="form-select">
                     <option value="">Seleccioná un tipo de beneficiario</option>
-                    <option value="Holder">Titular</option>
-                    <option value="Spouse">Cónyuge</option>
-                    <option value="Child">Hijo/a</option>
-                    <option value="Other">Otro</option>
+                    <option value="1">Titular</option>
+                    <option value="2">Cónyuge</option>
+                    <option value="3">Hijo/a</option>
+                    <option value="4">Otro</option>
                 </select>
+
                 <span asp-validation-for="MemberType" class="text-danger"></span>
             </div>
 
             <div class="col-md-6">
                 <label asp-for="ValidFrom" class="form-label fw-semibold"></label>
-                <input asp-for="ValidFrom" type="date" class="form-control" />
+
+                <input asp-for="ValidFrom"
+                       type="date"
+                       class="form-control" />
+
                 <span asp-validation-for="ValidFrom" class="text-danger"></span>
             </div>
 
             <div class="col-md-6">
                 <label asp-for="ValidTo" class="form-label fw-semibold"></label>
-                <input asp-for="ValidTo" type="date" class="form-control" />
+
+                <input asp-for="ValidTo"
+                       type="date"
+                       class="form-control" />
+
                 <span asp-validation-for="ValidTo" class="text-danger"></span>
-                <small class="text-muted">Dejá vacío si no tiene fecha de finalización.</small>
+
+                <small class="text-muted">
+                    Dejá vacío si no tiene fecha de finalización.
+                </small>
             </div>
 
             <div class="col-12">
                 <div class="form-check form-switch mt-2">
-                    <input asp-for="IsPrimary" class="form-check-input" role="switch" />
-                    <label asp-for="IsPrimary" class="form-check-label fw-semibold"></label>
+                    <input asp-for="IsPrimary"
+                           class="form-check-input"
+                           role="switch" />
+
+                    <label asp-for="IsPrimary"
+                           class="form-check-label fw-semibold"></label>
                 </div>
+
                 <small class="text-muted">
                     Indica si esta es la cobertura principal del paciente.
                 </small>
@@ -110,10 +134,12 @@
 
             <div class="col-12">
                 <label asp-for="Notes" class="form-label fw-semibold"></label>
+
                 <textarea asp-for="Notes"
                           class="form-control"
                           rows="3"
                           placeholder="Observaciones adicionales..."></textarea>
+
                 <span asp-validation-for="Notes" class="text-danger"></span>
             </div>
 

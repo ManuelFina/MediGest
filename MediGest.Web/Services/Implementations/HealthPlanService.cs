@@ -2,6 +2,7 @@
 using MediGest.Web.Data;
 using MediGest.Web.Exceptions;
 using MediGest.Web.Models.Entities;
+using MediGest.Web.Models.Enums;
 using MediGest.Web.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,7 +70,8 @@ public class HealthPlanService : IHealthPlanService
             throw new BusinessException("La cobertura médica seleccionada no existe.");
 
         if (!healthInsurance.IsActive)
-            throw new BusinessException("No se pueden crear planes para una cobertura desactivada.");
+            throw new BusinessException(
+                "No se pueden crear planes para una cobertura desactivada.");
 
         if (code is not null)
         {
@@ -115,7 +117,8 @@ public class HealthPlanService : IHealthPlanService
             throw new BusinessException("La cobertura médica seleccionada no existe.");
 
         if (!healthInsurance.IsActive)
-            throw new BusinessException("No se pueden asociar planes a una cobertura desactivada.");
+            throw new BusinessException(
+                "No se pueden asociar planes a una cobertura desactivada.");
 
         if (code is not null)
         {
@@ -149,6 +152,34 @@ public class HealthPlanService : IHealthPlanService
 
         if (!healthPlan.IsActive)
             throw new BusinessException("El plan médico ya está desactivado.");
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        bool hasCurrentOrFutureTariffs =
+            await _context.HealthPlanTariffs
+                .AnyAsync(t =>
+                    t.HealthPlanId == id &&
+                    (!t.ValidTo.HasValue || t.ValidTo.Value >= today));
+
+        if (hasCurrentOrFutureTariffs)
+        {
+            throw new BusinessException(
+                "No se puede desactivar el plan porque tiene tarifas vigentes o futuras. " +
+                "Cerrá las vigencias correspondientes antes de continuar.");
+        }
+
+        bool hasActiveAffiliations =
+            await _context.PatientAffiliations
+                .AnyAsync(a =>
+                    a.HealthPlanId == id &&
+                    a.Status == PatientAffiliationStatus.Active);
+
+        if (hasActiveAffiliations)
+        {
+            throw new BusinessException(
+                "No se puede desactivar el plan porque tiene pacientes con afiliaciones activas. " +
+                "Regularizá las afiliaciones antes de continuar.");
+        }
 
         healthPlan.IsActive = false;
 
