@@ -1,5 +1,4 @@
 ﻿
-using MediGest.Web.Exceptions;
 using MediGest.Web.Models.Entities;
 using MediGest.Web.Models.Enums;
 using MediGest.Web.Models.Identity;
@@ -29,7 +28,6 @@ public class AppointmentsController : Controller
         _clinicalRecordService = clinicalRecordService;
     }
 
-    // GET: Doctor/Appointments
     [HttpGet]
     public async Task<IActionResult> Index(DateOnly? date)
     {
@@ -53,7 +51,6 @@ public class AppointmentsController : Controller
         return View(appointments);
     }
 
-    // GET: Doctor/Appointments/ClinicalRecords
     [HttpGet]
     public async Task<IActionResult> ClinicalRecords()
     {
@@ -69,7 +66,6 @@ public class AppointmentsController : Controller
         return View(patients);
     }
 
-    // GET: Doctor/Appointments/PatientHistory/5
     [HttpGet]
     public async Task<IActionResult> PatientHistory(int id)
     {
@@ -81,19 +77,19 @@ public class AppointmentsController : Controller
         var clinicalRecords =
             (await _clinicalRecordService.GetByPatientAsync(
                 id,
-                professional.Id)).ToList();
+                professional.Id))
+            .Where(cr => cr.ProfessionalId == professional.Id)
+            .ToList();
 
-        // Si no tiene historias o el profesional no tiene acceso,
-        // no permitimos consultar el historial.
         if (!clinicalRecords.Any())
             return NotFound();
 
         ViewBag.Patient = clinicalRecords.First().Patient;
+        ViewBag.CurrentProfessionalId = professional.Id;
 
         return View(clinicalRecords);
     }
 
-    // GET: Doctor/Appointments/StartAttention/5
     [HttpGet]
     public async Task<IActionResult> StartAttention(int id)
     {
@@ -128,7 +124,6 @@ public class AppointmentsController : Controller
         return View("CreateClinicalRecord", viewModel);
     }
 
-    // POST: Doctor/Appointments/StartAttention
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> StartAttention(
@@ -139,8 +134,20 @@ public class AppointmentsController : Controller
         if (professional is null)
             return Forbid();
 
+        var appointment = await _appointmentService.GetByIdAsync(
+            viewModel.AppointmentId);
+
+        if (appointment is null ||
+            appointment.ProfessionalId != professional.Id)
+        {
+            return NotFound();
+        }
+
         if (!ModelState.IsValid)
+        {
+            PopulateAppointmentData(viewModel, appointment);
             return View("CreateClinicalRecord", viewModel);
+        }
 
         var clinicalRecord = new ClinicalRecord
         {
@@ -159,16 +166,48 @@ public class AppointmentsController : Controller
                 professional.Id,
                 GetCurrentUserId());
 
-            TempData["Success"] =
-                "Historia clínica registrada y atención completada correctamente.";
+            // Recuperamos la historia clínica recién creada.
+            var savedClinicalRecord =
+                await _clinicalRecordService.GetByAppointmentAsync(
+                    appointment.Id,
+                    professional.Id);
 
-            return RedirectToAction(nameof(Index));
+            if (savedClinicalRecord is null)
+            {
+                TempData["Warning"] =
+                    "La atención fue registrada, pero no se pudo abrir la gestión de documentos.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Success"] =
+                "Atención registrada correctamente. Ahora podés generar los documentos médicos.";
+
+            return RedirectToAction(
+                "Documents",
+                "MedicalDocuments",
+                new
+                {
+                    area = "Doctor",
+                    clinicalRecordId = savedClinicalRecord.Id
+                });
         }
         catch (InvalidOperationException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
+
+            PopulateAppointmentData(viewModel, appointment);
+
             return View("CreateClinicalRecord", viewModel);
         }
+    }
+
+    private void PopulateAppointmentData(
+        ClinicalRecordCreateViewModel viewModel,
+        Appointment appointment)
+    {
+        viewModel.AppointmentDate = appointment.AppointmentDate;
+        viewModel.StartTime = appointment.StartTime;
     }
 
     private async Task<Professional?> GetCurrentProfessionalAsync()

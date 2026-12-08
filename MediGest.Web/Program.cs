@@ -48,6 +48,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 
+//licencia para proyectos academicos
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IProfessionalScheduleService, ProfessionalScheduleService>();
 builder.Services.AddScoped<IScheduleDayService, ScheduleDayService>();
@@ -70,6 +73,7 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAppointmentPricingService, AppointmentPricingService>();
 builder.Services.AddScoped< IAppointmentBookingService, AppointmentBookingService>();
 builder.Services.AddScoped<IClinicalRecordService, ClinicalRecordService>();
+builder.Services.AddScoped<IMedicalDocumentService, MedicalDocumentService>();
 
 builder.Services.AddControllersWithViews();
 

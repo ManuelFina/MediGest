@@ -1,0 +1,138 @@
+﻿
+@model MediGest.Web.ViewModels.MedicalDocuments.MedicalCertificateCreateViewModel
+
+@{
+    ViewData["Title"] = "Nueva constancia médica";
+}
+
+@section Styles {
+    <style>
+        .patient-info {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .certificate-editor {
+            min-height: 220px;
+            resize: vertical;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Nueva constancia médica</h2>
+            <p class="text-muted mb-0">
+                Redactá la constancia correspondiente a la atención del paciente.
+            </p>
+        </div>
+
+        <a asp-area="Doctor"
+           asp-controller="Appointments"
+           asp-action="PatientHistory"
+           asp-route-id="@Model.ClinicalRecordId"
+           class="btn btn-outline-secondary">
+            Volver
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="fw-semibold mb-3">Datos de la atención</h5>
+
+            <div class="patient-info">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <small class="text-muted">Paciente</small>
+                        <div class="fw-semibold">@Model.PatientName</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <small class="text-muted">DNI</small>
+                        <div class="fw-semibold">@Model.PatientDocument</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <small class="text-muted">Fecha de atención</small>
+                        <div class="fw-semibold">
+                            @Model.AppointmentDate.ToString("dd/MM/yyyy")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form asp-action="CreateCertificate" method="post">
+        @Html.AntiForgeryToken()
+
+        <input asp-for="ClinicalRecordId" type="hidden" />
+
+        <div asp-validation-summary="ModelOnly"
+             class="alert alert-danger"></div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="fw-semibold mb-2">Contenido de la constancia</h5>
+
+                <p class="text-muted small mb-3">
+                    Redactá el texto que figurará en el documento.
+                </p>
+
+                <div class="mb-3">
+                    <label asp-for="Content" class="form-label"></label>
+
+                    <textarea asp-for="Content"
+                              class="form-control certificate-editor"
+                              maxlength="2000"
+                              placeholder="Por medio de la presente se deja constancia de que..."
+                              required></textarea>
+
+                    <span asp-validation-for="Content"
+                          class="text-danger"></span>
+
+                    <div class="form-text">
+                        Máximo 2000 caracteres.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="fw-semibold mb-3">Profesional responsable</h5>
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <small class="text-muted">Profesional</small>
+                        <div class="fw-semibold">@Model.ProfessionalName</div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <small class="text-muted">Matrícula</small>
+                        <div class="fw-semibold">@Model.ProfessionalLicenseNumber</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <a asp-action="Documents"
+               asp-route-clinicalRecordId="@Model.ClinicalRecordId"
+               class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-file-earmark-pdf me-1"></i>
+                Generar constancia
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

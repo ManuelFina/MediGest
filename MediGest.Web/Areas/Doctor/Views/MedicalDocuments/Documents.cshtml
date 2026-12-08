@@ -1,0 +1,162 @@
+﻿
+@model IEnumerable<MediGest.Web.Models.Entities.MedicalDocument>
+
+@using MediGest.Web.Models.Enums
+
+@{
+    ViewData["Title"] = "Documentos médicos";
+
+    var patientName = ViewBag.PatientName as string ?? "Paciente";
+    var clinicalRecordId = (int)ViewBag.ClinicalRecordId;
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Documentos médicos</h2>
+            <p class="text-muted mb-0">
+                Documentos generados para la atención de @patientName.
+            </p>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h5 class="fw-semibold mb-1">Nuevo documento</h5>
+                    <p class="text-muted small mb-0">
+                        Generá una receta o una constancia médica.
+                    </p>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <a asp-action="CreatePrescription"
+                       asp-route-clinicalRecordId="@clinicalRecordId"
+                       class="btn btn-primary">
+                        <i class="bi bi-prescription2 me-1"></i>
+                        Nueva receta
+                    </a>
+
+                    <a asp-action="CreateCertificate"
+                       asp-route-clinicalRecordId="@clinicalRecordId"
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-file-earmark-medical me-1"></i>
+                        Nueva constancia
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h5 class="fw-semibold mb-3">Documentos generados</h5>
+
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Fecha de emisión</th>
+                                <th>Contenido</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var document in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (document.DocumentType == MedicalDocumentType.Prescription)
+                                        {
+                                            <span class="badge bg-primary">
+                                                <i class="bi bi-prescription2 me-1"></i>
+                                                Receta médica
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-info text-dark">
+                                                <i class="bi bi-file-earmark-medical me-1"></i>
+                                                Constancia médica
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @document.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                    </td>
+
+                                    <td>
+                                        @if (document.DocumentType == MedicalDocumentType.Prescription)
+                                        {
+                                            <span>
+                                                @document.PrescriptionItems.Count medicamento(s)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">
+                                                Constancia médica
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="text-end">
+                                        <a asp-action="DownloadPdf"
+                                           asp-route-id="@document.Id"
+                                           class="btn btn-sm btn-outline-primary"
+                                           target="_blank">
+                                            <i class="bi bi-file-earmark-pdf me-1"></i>
+                                            Ver PDF
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-file-earmark-medical display-4 text-muted"></i>
+
+                    <h5 class="mt-3">Todavía no hay documentos</h5>
+
+                    <p class="text-muted mb-0">
+                        Los documentos que generes para esta atención aparecerán aquí.
+                    </p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const successMessage = @Html.Raw(
+                System.Text.Json.JsonSerializer.Serialize(
+                    TempData["Success"] as string
+                )
+            );
+
+            if (successMessage) {
+                Swal.fire({
+                    title: "¡Documento generado!",
+                    text: successMessage,
+                    icon: "success",
+                    confirmButtonText: "Continuar",
+                    confirmButtonColor: "#0d6efd"
+                });
+            }
+        });
+    </script>
+}

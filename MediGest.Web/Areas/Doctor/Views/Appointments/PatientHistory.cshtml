@@ -7,6 +7,7 @@
 
     var records = Model?.ToList() ?? new List<ClinicalRecord>();
     var patient = records.FirstOrDefault()?.Patient;
+    var currentProfessionalId = (int)ViewBag.CurrentProfessionalId;
 }
 
 @section Styles {
@@ -185,6 +186,16 @@
             margin: 0;
         }
 
+        .history-record-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 18px;
+            margin-top: 20px;
+            border-top: 1px solid #e8edf3;
+        }
+
         @@media (max-width: 576px) {
             .patient-profile-card,
             .history-record-body {
@@ -346,6 +357,20 @@
                             <div class="clinical-field-content">
                                 @record.Observations
                             </div>
+                        </div>
+                    }
+
+                    @if (record.ProfessionalId == currentProfessionalId)
+                    {
+                        <div class="history-record-actions">
+                            <a asp-area="Doctor"
+                               asp-controller="MedicalDocuments"
+                               asp-action="Documents"
+                               asp-route-clinicalRecordId="@record.Id"
+                               class="btn btn-outline-primary">
+                                <i class="bi bi-file-earmark-medical me-1"></i>
+                                Documentos médicos
+                            </a>
                         </div>
                     }
 

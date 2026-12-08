@@ -30,6 +30,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<InvoiceDetail> InvoiceDetails => Set<InvoiceDetail>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<ProfessionalMedicalService> ProfessionalMedicalServices => Set<ProfessionalMedicalService>();
+
+    public DbSet<ClinicalRecord> ClinicalRecords => Set<ClinicalRecord>();
+    public DbSet<MedicalDocument> MedicalDocuments => Set<MedicalDocument>();
+    public DbSet<MedicalPrescriptionItem> MedicalPrescriptionItems => Set<MedicalPrescriptionItem>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

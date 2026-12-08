@@ -428,6 +428,80 @@ namespace MediGest.Web.Data.Migrations
                     b.ToTable("InvoiceDetails", (string)null);
                 });
 
+            modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClinicalRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DocumentType")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicalRecordId");
+
+                    b.ToTable("MedicalDocuments");
+                });
+
+            modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalPrescriptionItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Dosage")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Duration")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("MedicalDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Medication")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Presentation")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalDocumentId");
+
+                    b.ToTable("MedicalPrescriptionItems");
+                });
+
             modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalService", b =>
                 {
                     b.Property<int>("Id")
@@ -1159,6 +1233,28 @@ namespace MediGest.Web.Data.Migrations
                     b.Navigation("MedicalService");
                 });
 
+            modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalDocument", b =>
+                {
+                    b.HasOne("MediGest.Web.Models.Entities.ClinicalRecord", "ClinicalRecord")
+                        .WithMany()
+                        .HasForeignKey("ClinicalRecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClinicalRecord");
+                });
+
+            modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalPrescriptionItem", b =>
+                {
+                    b.HasOne("MediGest.Web.Models.Entities.MedicalDocument", "MedicalDocument")
+                        .WithMany("PrescriptionItems")
+                        .HasForeignKey("MedicalDocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MedicalDocument");
+                });
+
             modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalService", b =>
                 {
                     b.HasOne("MediGest.Web.Models.Entities.Specialty", "Specialty")
@@ -1363,6 +1459,11 @@ namespace MediGest.Web.Data.Migrations
                     b.Navigation("Details");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalDocument", b =>
+                {
+                    b.Navigation("PrescriptionItems");
                 });
 
             modelBuilder.Entity("MediGest.Web.Models.Entities.MedicalService", b =>

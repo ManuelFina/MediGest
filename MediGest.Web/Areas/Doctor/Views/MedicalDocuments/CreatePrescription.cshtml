@@ -1,0 +1,357 @@
+﻿
+@model MediGest.Web.ViewModels.MedicalDocuments.MedicalPrescriptionCreateViewModel
+
+@{
+    ViewData["Title"] = "Nueva receta";
+}
+
+@section Styles {
+    <style>
+        .prescription-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            background: #fff;
+        }
+
+        .patient-info {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .page-header {
+            margin-bottom: 24px;
+        }
+
+        .remove-medicine {
+            white-space: nowrap;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Nueva receta médica</h2>
+            <p class="text-muted mb-0">
+                Completá los medicamentos e indicaciones para el paciente.
+            </p>
+        </div>
+
+        <a asp-area="Doctor"
+           asp-controller="Appointments"
+           asp-action="PatientHistory"
+           asp-route-id="@Model.ClinicalRecordId"
+           class="btn btn-outline-secondary">
+            Volver
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <h5 class="fw-semibold mb-3">Datos de la atención</h5>
+
+            <div class="patient-info">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <small class="text-muted">Paciente</small>
+                        <div class="fw-semibold">@Model.PatientName</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <small class="text-muted">DNI</small>
+                        <div class="fw-semibold">@Model.PatientDocument</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <small class="text-muted">Fecha de atención</small>
+                        <div class="fw-semibold">
+                            @Model.AppointmentDate.ToString("dd/MM/yyyy")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form asp-action="CreatePrescription" method="post">
+        @Html.AntiForgeryToken()
+
+        <input asp-for="ClinicalRecordId" type="hidden" />
+
+        <div asp-validation-summary="ModelOnly"
+             class="alert alert-danger"></div>
+
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-semibold mb-1">Medicamentos</h5>
+                        <p class="text-muted small mb-0">
+                            Podés agregar todos los medicamentos necesarios.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            id="addMedicine"
+                            class="btn btn-outline-primary">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Agregar medicamento
+                    </button>
+                </div>
+
+                <div id="medicinesContainer">
+                    @for (var i = 0; i < Model.Items.Count; i++)
+                    {
+                        <div class="prescription-card medicine-item">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold mb-0">
+                                    Medicamento @(i + 1)
+                                </h6>
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger remove-medicine">
+                                    Quitar
+                                </button>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Items[i].Medication"
+                                           class="form-label"></label>
+                                    <input asp-for="Items[i].Medication"
+                                           class="form-control"
+                                           placeholder="Nombre del medicamento" />
+                                    <span asp-validation-for="Items[i].Medication"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="Items[i].Presentation"
+                                           class="form-label"></label>
+                                    <input asp-for="Items[i].Presentation"
+                                           class="form-control"
+                                           placeholder="Ej. comprimidos 500 mg" />
+                                    <span asp-validation-for="Items[i].Presentation"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="Items[i].Dosage"
+                                           class="form-label"></label>
+                                    <input asp-for="Items[i].Dosage"
+                                           class="form-control"
+                                           placeholder="Ej. 1 comprimido" />
+                                    <span asp-validation-for="Items[i].Dosage"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="Items[i].Frequency"
+                                           class="form-label"></label>
+                                    <input asp-for="Items[i].Frequency"
+                                           class="form-control"
+                                           placeholder="Ej. cada 8 horas" />
+                                    <span asp-validation-for="Items[i].Frequency"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="Items[i].Duration"
+                                           class="form-label"></label>
+                                    <input asp-for="Items[i].Duration"
+                                           class="form-control"
+                                           placeholder="Ej. 7 días" />
+                                    <span asp-validation-for="Items[i].Duration"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="col-12">
+                                    <label asp-for="Items[i].Instructions"
+                                           class="form-label"></label>
+                                    <textarea asp-for="Items[i].Instructions"
+                                              class="form-control"
+                                              rows="2"
+                                              placeholder="Indicaciones adicionales (opcional)"></textarea>
+                                    <span asp-validation-for="Items[i].Instructions"
+                                          class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div id="emptyMedicines"
+                     class="alert alert-warning d-none">
+                    Agregá al menos un medicamento para generar la receta.
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <h5 class="fw-semibold mb-3">Profesional responsable</h5>
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <small class="text-muted">Profesional</small>
+                        <div class="fw-semibold">@Model.ProfessionalName</div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <small class="text-muted">Matrícula</small>
+                        <div class="fw-semibold">@Model.ProfessionalLicenseNumber</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mb-4">
+            <a asp-action="Documents"
+               asp-route-clinicalRecordId="@Model.ClinicalRecordId"
+               class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-file-earmark-pdf me-1"></i>
+                Generar receta
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (() => {
+            const container = document.getElementById("medicinesContainer");
+            const addButton = document.getElementById("addMedicine");
+            const emptyMessage = document.getElementById("emptyMedicines");
+
+            function updateItems() {
+                const items = container.querySelectorAll(".medicine-item");
+
+                items.forEach((item, index) => {
+                    item.querySelector("h6").textContent =
+                        `Medicamento ${index + 1}`;
+
+                    item.querySelectorAll("input, textarea").forEach(field => {
+                        const property = field.name.split(".").pop();
+
+                        field.name = `Items[${index}].${property}`;
+                        field.id = `Items_${index}__${property}`;
+                    });
+
+                    item.querySelectorAll("label").forEach(label => {
+                        const property = label.htmlFor.split("__").pop();
+
+                        if (property) {
+                            label.htmlFor = `Items_${index}__${property}`;
+                        }
+                    });
+                });
+
+                emptyMessage.classList.toggle("d-none", items.length > 0);
+            }
+
+            function createMedicine(index) {
+                const wrapper = document.createElement("div");
+                wrapper.className = "prescription-card medicine-item";
+
+                wrapper.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0">Medicamento ${index + 1}</h6>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger remove-medicine">
+                            Quitar
+                        </button>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Medicamento</label>
+                            <input name="Items[${index}].Medication"
+                                   id="Items_${index}__Medication"
+                                   class="form-control"
+                                   maxlength="200"
+                                   required
+                                   placeholder="Nombre del medicamento" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Presentación</label>
+                            <input name="Items[${index}].Presentation"
+                                   id="Items_${index}__Presentation"
+                                   class="form-control"
+                                   maxlength="200"
+                                   placeholder="Ej. comprimidos 500 mg" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Dosis</label>
+                            <input name="Items[${index}].Dosage"
+                                   id="Items_${index}__Dosage"
+                                   class="form-control"
+                                   maxlength="200"
+                                   required
+                                   placeholder="Ej. 1 comprimido" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Frecuencia</label>
+                            <input name="Items[${index}].Frequency"
+                                   id="Items_${index}__Frequency"
+                                   class="form-control"
+                                   maxlength="200"
+                                   required
+                                   placeholder="Ej. cada 8 horas" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Duración</label>
+                            <input name="Items[${index}].Duration"
+                                   id="Items_${index}__Duration"
+                                   class="form-control"
+                                   maxlength="200"
+                                   required
+                                   placeholder="Ej. 7 días" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Indicaciones adicionales</label>
+                            <textarea name="Items[${index}].Instructions"
+                                      id="Items_${index}__Instructions"
+                                      class="form-control"
+                                      maxlength="1000"
+                                      rows="2"
+                                      placeholder="Indicaciones adicionales (opcional)"></textarea>
+                        </div>
+                    </div>
+                `;
+
+                return wrapper;
+            }
+
+            addButton.addEventListener("click", () => {
+                const index = container.querySelectorAll(".medicine-item").length;
+                container.appendChild(createMedicine(index));
+                updateItems();
+            });
+
+            container.addEventListener("click", event => {
+                const button = event.target.closest(".remove-medicine");
+
+                if (!button) return;
+
+                button.closest(".medicine-item").remove();
+                updateItems();
+            });
+
+            updateItems();
+        })();
+    </script>
+}
