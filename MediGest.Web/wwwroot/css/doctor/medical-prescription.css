@@ -1,0 +1,30 @@
+﻿
+/* ENCABEZADO */
+
+.page-header {
+    margin-bottom: 24px;
+}
+
+/* DATOS DEL PACIENTE */
+
+.patient-info {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 18px;
+}
+
+/* TARJETAS DE MEDICAMENTOS */
+
+.prescription-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    background: #fff;
+}
+
+/* BOTÓN QUITAR MEDICAMENTO */
+
+.remove-medicine {
+    white-space: nowrap;
+}

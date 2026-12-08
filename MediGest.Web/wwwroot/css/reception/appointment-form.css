@@ -1,0 +1,249 @@
+﻿
+.appointment-form {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.appointment-header {
+    margin-bottom: 1.5rem;
+}
+
+    .appointment-header h2 {
+        font-weight: 700;
+        margin-bottom: .35rem;
+    }
+
+.appointment-card {
+    border: 0;
+    border-radius: 14px;
+    overflow: visible;
+}
+
+    .appointment-card .card-body {
+        padding: 2rem;
+    }
+
+.form-section-title {
+    font-size: .95rem;
+    font-weight: 700;
+    color: #344054;
+    margin-bottom: 1.1rem;
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: .88rem;
+    color: #344054;
+    margin-bottom: .5rem;
+}
+
+.form-control,
+.form-select {
+    min-height: 44px;
+    border-radius: 8px;
+    border-color: #d0d5dd;
+    font-size: .9rem;
+}
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #6c9ee8;
+        box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .10);
+    }
+
+    .form-control:disabled,
+    .form-select:disabled {
+        background-color: #f2f4f7;
+        cursor: not-allowed;
+    }
+
+/* Buscador de prestaciones */
+
+.service-search-wrapper {
+    position: relative;
+}
+
+#medicalServiceSearch {
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: 42px !important;
+    padding-right: 42px !important;
+    text-align: left !important;
+    text-indent: 0 !important;
+    direction: ltr !important;
+    unicode-bidi: normal !important;
+}
+
+    #medicalServiceSearch:focus,
+    #medicalServiceSearch:not(:placeholder-shown) {
+        text-align: left !important;
+        text-indent: 0 !important;
+        direction: ltr !important;
+    }
+
+.service-search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #667085;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.service-search-clear {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: #667085;
+    padding: 5px;
+    display: none;
+    z-index: 2;
+}
+
+    .service-search-clear:hover {
+        color: #dc3545;
+    }
+
+.service-results {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 1050;
+    display: none;
+    background: #fff;
+    border: 1px solid #e4e7ec;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, .12);
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 5px;
+}
+
+.service-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 11px 12px;
+    border-radius: 7px;
+    color: #344054;
+    transition: background-color .15s ease;
+}
+
+    .service-result-item:hover,
+    .service-result-item:focus {
+        background: #f2f6fc;
+        outline: none;
+    }
+
+.service-result-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef4ff;
+    color: #3468b2;
+}
+
+.service-result-name {
+    font-size: .9rem;
+    font-weight: 600;
+    display: block;
+}
+
+.service-result-price {
+    color: #667085;
+    font-size: .78rem;
+    display: block;
+    margin-top: 2px;
+}
+
+.service-empty {
+    padding: 20px 12px;
+    text-align: center;
+    color: #667085;
+    font-size: .85rem;
+}
+
+.field-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: .78rem;
+    color: #667085;
+}
+
+/* Resumen económico */
+
+.price-card {
+    border: 1px solid #e4e7ec;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 1rem;
+}
+
+.price-card-header {
+    background: #f8fafc;
+    padding: 15px 20px;
+    border-bottom: 1px solid #e4e7ec;
+}
+
+    .price-card-header h5 {
+        font-size: .95rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+.price-card-body {
+    padding: 20px;
+}
+
+.price-service-name {
+    font-weight: 700;
+    color: #344054;
+}
+
+.price-total {
+    padding-top: 14px;
+    margin-top: 14px;
+    border-top: 1px solid #e4e7ec;
+}
+
+.authorization-box {
+    border-radius: 9px;
+    padding: 14px 16px;
+}
+
+.appointment-actions {
+    border-top: 1px solid #eaecf0;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+}
+
+    .appointment-actions .btn {
+        min-height: 42px;
+        border-radius: 8px;
+        font-weight: 600;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+@media (max-width: 767px) {
+    .appointment-card .card-body {
+        padding: 1.2rem;
+    }
+
+    .appointment-header h2 {
+        font-size: 1.4rem;
+    }
+}
