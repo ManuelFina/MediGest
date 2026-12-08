@@ -275,7 +275,9 @@
                                                       asp-action="Deactivate"
                                                       asp-route-id="@patient.Id"
                                                       method="post"
-                                                      onsubmit="return confirm('¿Estás seguro de que deseas desactivar este paciente?');">
+                                                      data-confirm-deactivation
+                                                      data-confirm-title="¿Desactivar este paciente?"
+                                                      data-confirm-message="El paciente dejará de estar activo en el sistema.">
 
                                                     <button type="submit"
                                                             class="btn btn-sm btn-outline-danger"
@@ -292,7 +294,9 @@
                                                       asp-action="Activate"
                                                       asp-route-id="@patient.Id"
                                                       method="post"
-                                                      onsubmit="return confirm('¿Deseas volver a activar este paciente?');">
+                                                      data-confirm-activation
+                                                      data-confirm-title="¿Activar este paciente?"
+                                                      data-confirm-message="El paciente volverá a estar activo en el sistema.">
 
                                                     <button type="submit"
                                                             class="btn btn-sm btn-outline-success"

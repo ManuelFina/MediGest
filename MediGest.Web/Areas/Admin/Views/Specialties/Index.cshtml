@@ -138,20 +138,23 @@
                     </p>
                 </div>
 
-<div class="specialty-search">
-    <input type="search"
-           id="healthPlanSearch"
-           class="form-control"
-           placeholder="Buscar planes médicos..."
-           autocomplete="off" />
+                <!-- Buscador -->
+                <div class="specialty-search">
 
-    <button type="button"
-            id="clearHealthPlanSearch"
-            class="btn btn-admin-light"
-            title="Limpiar búsqueda">
-        <i class="bi bi-x-lg"></i>
-    </button>
-</div>
+                    <input type="search"
+                           id="specialtySearch"
+                           class="form-control"
+                           placeholder="Buscar especialidades..."
+                           autocomplete="off" />
+
+                    <button type="button"
+                            id="clearSpecialtySearch"
+                            class="btn btn-admin-light"
+                            title="Limpiar búsqueda">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+
+                </div>
 
             </div>
 
@@ -162,7 +165,13 @@
 
             <div class="table-responsive">
 
-                <table class="table users-table specialties-table mb-0">
+                <table id="specialtiesTable"
+                       class="table users-table specialties-table mb-0"
+                       data-datatable="true"
+                       data-datatable-search="false"
+                       data-datatable-ordering="true"
+                       data-datatable-page-length="10"
+                       data-datatable-actions-column="true">
 
                     <thead>
                         <tr>
@@ -206,29 +215,55 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            const searchInput = document.getElementById("specialtySearch");
-            const clearButton = document.getElementById("clearSpecialtySearch");
-            const tableBody = document.getElementById("specialtiesTableBody");
-            const resultsCount = document.getElementById("specialtyResultsCount");
+            const searchInput =
+                document.getElementById("specialtySearch");
 
-            const searchUrl = '@Url.Action("Search", "Specialties", new { area = "Admin" })';
+            const clearButton =
+                document.getElementById("clearSpecialtySearch");
 
-            let debounceTimer;
-            let currentRequest = null;
+            const tableElement =
+                document.getElementById("specialtiesTable");
+
+            const resultsCount =
+                document.getElementById("specialtyResultsCount");
+
+            const searchUrl =
+                '@Url.Action("Search", "Specialties", new { area = "Admin" })';
+
+            if (!searchInput || !clearButton || !tableElement || !resultsCount) {
+                return;
+            }
+
+            // Recuperar la instancia de DataTables inicializada globalmente.
+            if (!DataTable.isDataTable(tableElement)) {
+                console.error(
+                    "La tabla de especialidades no fue inicializada."
+                );
+                return;
+            }
+
+            const dataTable = new DataTable(tableElement);
+
+            let debounceTimer = null;
+            let currentController = null;
 
             async function searchSpecialties() {
 
                 const searchTerm = searchInput.value.trim();
 
-                if (currentRequest) {
-                    currentRequest.abort();
+                if (currentController) {
+                    currentController.abort();
                 }
 
-                currentRequest = new AbortController();
+                const controller = new AbortController();
+                currentController = controller;
 
                 try {
 
-                    const url = new URL(searchUrl, window.location.origin);
+                    const url = new URL(
+                        searchUrl,
+                        window.location.origin
+                    );
 
                     url.searchParams.set("searchTerm", searchTerm);
 
@@ -237,20 +272,47 @@
                         headers: {
                             "X-Requested-With": "XMLHttpRequest"
                         },
-                        signal: currentRequest.signal
+                        signal: controller.signal
                     });
 
                     if (!response.ok) {
-                        throw new Error("No se pudo realizar la búsqueda.");
+                        throw new Error(
+                            `Error HTTP: ${response.status}`
+                        );
                     }
 
                     const html = await response.text();
 
-                    tableBody.innerHTML = html;
+                    // Interpretar correctamente las filas HTML del partial.
+                    const parser = new DOMParser();
 
-                    const count = Number(
-                        response.headers.get("X-Results-Count") ?? 0
+                    const parsedDocument = parser.parseFromString(
+                        `<table><tbody>${html}</tbody></table>`,
+                        "text/html"
                     );
+
+                    const rows = Array.from(
+                        parsedDocument.querySelectorAll("tbody tr")
+                    );
+
+                    // El partial debe devolver filas con cinco columnas.
+                    const validRows = rows.filter(row =>
+                        row.querySelectorAll("td").length === 5
+                    );
+
+                    // Actualizar DataTables.
+                    dataTable.clear();
+                    dataTable.rows.add(validRows);
+                    dataTable.draw();
+
+                    // Actualizar contador.
+                    const countHeader = response.headers.get(
+                        "X-Results-Count"
+                    );
+
+                    const count = countHeader !== null
+                        ? Number(countHeader)
+                        : validRows.length;
 
                     resultsCount.textContent =
                         `Mostrando ${count} especialidad${count === 1 ? "" : "es"}.`;
@@ -259,21 +321,35 @@
                     const browserUrl = new URL(window.location.href);
 
                     if (searchTerm) {
-                        browserUrl.searchParams.set("searchTerm", searchTerm);
+                        browserUrl.searchParams.set(
+                            "searchTerm",
+                            searchTerm
+                        );
                     } else {
                         browserUrl.searchParams.delete("searchTerm");
                     }
 
-                    window.history.replaceState({}, "", browserUrl);
+                    window.history.replaceState(
+                        {},
+                        "",
+                        browserUrl
+                    );
 
                 } catch (error) {
 
                     if (error.name !== "AbortError") {
-                        console.error(error);
-
-                        resultsCount.textContent =
-                            "Ocurrió un error al buscar especialidades.";
+                        console.error(
+                            "Error buscando especialidades:",
+                            error
+                        );
                     }
+
+                } finally {
+
+                    if (currentController === controller) {
+                        currentController = null;
+                    }
+
                 }
             }
 
@@ -306,4 +382,3 @@
     </script>
 
 }
-

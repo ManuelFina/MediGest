@@ -14,6 +14,7 @@
           href="~/css/admin/professionals.css"
           asp-append-version="true" />
 }
+
 <div class="container-fluid admin-page">
 
     <!-- Encabezado -->
@@ -21,6 +22,7 @@
 
         <div>
             <h2 class="page-title mb-1">Profesionales</h2>
+
             <p class="page-subtitle mb-0">
                 Administrá los médicos y sus especialidades.
             </p>
@@ -40,24 +42,30 @@
     @if (TempData["Success"] is not null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
+
             <i class="bi bi-check-circle me-2"></i>
             @TempData["Success"]
+
             <button type="button"
                     class="btn-close"
                     data-bs-dismiss="alert"
                     aria-label="Cerrar"></button>
+
         </div>
     }
 
     @if (TempData["Error"] is not null)
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
+
             <i class="bi bi-exclamation-circle me-2"></i>
             @TempData["Error"]
+
             <button type="button"
                     class="btn-close"
                     data-bs-dismiss="alert"
                     aria-label="Cerrar"></button>
+
         </div>
     }
 
@@ -66,6 +74,7 @@
 
         <div class="col-md-4">
             <div class="stat-card h-100">
+
                 <div>
                     <p class="stat-label">Total de profesionales</p>
                     <h3 class="stat-value">@Model.TotalProfessionals</h3>
@@ -74,11 +83,13 @@
                 <div class="stat-icon stat-icon-primary">
                     <i class="bi bi-people"></i>
                 </div>
+
             </div>
         </div>
 
         <div class="col-md-4">
             <div class="stat-card h-100">
+
                 <div>
                     <p class="stat-label">Profesionales activos</p>
                     <h3 class="stat-value text-success">
@@ -89,11 +100,13 @@
                 <div class="stat-icon stat-icon-success">
                     <i class="bi bi-person-check"></i>
                 </div>
+
             </div>
         </div>
 
         <div class="col-md-4">
             <div class="stat-card h-100">
+
                 <div>
                     <p class="stat-label">Profesionales inactivos</p>
                     <h3 class="stat-value text-secondary">
@@ -104,6 +117,7 @@
                 <div class="stat-icon stat-icon-secondary">
                     <i class="bi bi-person-dash"></i>
                 </div>
+
             </div>
         </div>
 
@@ -113,52 +127,49 @@
     <div class="content-card">
 
         <div class="content-card-header">
+
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
 
                 <div>
                     <h5 class="section-title mb-1">
                         Listado de profesionales
                     </h5>
+
                     <p class="section-description mb-0">
                         Consultá y administrá los profesionales registrados.
                     </p>
                 </div>
 
+                <!-- Buscador -->
                 <form asp-area="Admin"
                       asp-controller="Professionals"
                       asp-action="Index"
                       method="get"
-                      class="professional-search">
+                      class="specialty-search">
 
                     <input type="search"
                            name="searchTerm"
                            value="@Model.SearchTerm"
                            class="form-control"
-                           placeholder="Buscar profesional..."
-                           aria-label="Buscar profesional" />
+                           placeholder="Buscar profesionales..."
+                           aria-label="Buscar profesionales"
+                           autocomplete="off" />
 
-                    <button type="submit"
-                            class="btn btn-admin-primary"
-                            title="Buscar">
-                        <i class="bi bi-search"></i>
-                    </button>
-
-                    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
-                    {
-                        <a asp-area="Admin"
-                           asp-controller="Professionals"
-                           asp-action="Index"
-                           class="btn btn-admin-light"
-                           title="Limpiar búsqueda">
-                            <i class="bi bi-x-lg"></i>
-                        </a>
-                    }
+                    <a asp-area="Admin"
+                       asp-controller="Professionals"
+                       asp-action="Index"
+                       class="btn btn-admin-light"
+                       title="Limpiar búsqueda">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
 
                 </form>
 
             </div>
+
         </div>
 
+        <!-- Tabla -->
         <div class="content-card-body p-0">
 
             @if (!Model.Professionals.Any())
@@ -189,7 +200,13 @@
             {
                 <div class="table-responsive">
 
-                    <table class="table users-table professionals-table mb-0">
+                    <table id="professionalsTable"
+                           class="table users-table professionals-table mb-0"
+                           data-datatable="true"
+                           data-datatable-search="false"
+                           data-datatable-ordering="true"
+                           data-datatable-page-length="10"
+                           data-datatable-actions-column="true">
 
                         <thead>
                             <tr>
@@ -263,12 +280,15 @@
 
                                             @if (professional.IsActive)
                                             {
+                                                <!-- DESACTIVAR -->
                                                 <form asp-area="Admin"
                                                       asp-controller="Professionals"
                                                       asp-action="Deactivate"
                                                       asp-route-id="@professional.Id"
                                                       method="post"
-                                                      onsubmit="return confirm('¿Desactivar este profesional?');">
+                                                      data-confirm-deactivation
+                                                      data-confirm-title="¿Desactivar este profesional?"
+                                                      data-confirm-message="El profesional dejará de estar disponible en el sistema.">
 
                                                     <button type="submit"
                                                             class="action-btn action-deactivate"
@@ -281,12 +301,15 @@
                                             }
                                             else
                                             {
+                                                <!-- ACTIVAR -->
                                                 <form asp-area="Admin"
                                                       asp-controller="Professionals"
                                                       asp-action="Activate"
                                                       asp-route-id="@professional.Id"
                                                       method="post"
-                                                      onsubmit="return confirm('¿Activar este profesional?');">
+                                                      data-confirm-activation
+                                                      data-confirm-title="¿Activar este profesional?"
+                                                      data-confirm-message="El profesional volverá a estar disponible en el sistema.">
 
                                                     <button type="submit"
                                                             class="action-btn action-activate"
@@ -311,6 +334,16 @@
 
                 </div>
             }
+
+        </div>
+
+        <!-- Contador -->
+        <div class="content-card-footer">
+
+            <small>
+                Mostrando @Model.Professionals.Count()
+                profesional@(Model.Professionals.Count() == 1 ? "" : "es").
+            </small>
 
         </div>
 

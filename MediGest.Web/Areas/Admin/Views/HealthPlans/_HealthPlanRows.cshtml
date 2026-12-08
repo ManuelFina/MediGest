@@ -84,7 +84,11 @@ else
                               asp-controller="HealthPlans"
                               asp-action="Deactivate"
                               asp-route-id="@plan.Id"
-                              method="post">
+                              method="post"
+                              data-confirm-deactivation
+                              data-confirm-title="¿Desactivar este plan médico?"
+                              data-confirm-message="El plan dejará de estar disponible para nuevas afiliaciones.">
+
                             <button type="submit"
                                     class="btn btn-sm btn-outline-danger"
                                     title="Desactivar">
@@ -98,7 +102,11 @@ else
                               asp-controller="HealthPlans"
                               asp-action="Activate"
                               asp-route-id="@plan.Id"
-                              method="post">
+                              method="post"
+                              data-confirm-activation
+                              data-confirm-title="¿Activar este plan médico?"
+                              data-confirm-message="El plan volverá a estar disponible en el sistema.">
+
                             <button type="submit"
                                     class="btn btn-sm btn-outline-success"
                                     title="Activar">

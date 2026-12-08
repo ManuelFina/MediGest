@@ -72,13 +72,16 @@ else
 
                     @if (service.IsActive)
                     {
+                        <!-- DESACTIVAR -->
                         <form asp-area="Admin"
                               asp-controller="MedicalServices"
                               asp-action="Deactivate"
                               asp-route-id="@service.Id"
                               method="post"
                               class="d-inline"
-                              onsubmit="return confirm('¿Desactivar esta prestación?');">
+                              data-confirm-deactivation
+                              data-confirm-title="¿Desactivar esta prestación?"
+                              data-confirm-message="La prestación dejará de estar disponible en el sistema.">
 
                             @Html.AntiForgeryToken()
 
@@ -91,13 +94,16 @@ else
                     }
                     else
                     {
+                        <!-- ACTIVAR -->
                         <form asp-area="Admin"
                               asp-controller="MedicalServices"
                               asp-action="Activate"
                               asp-route-id="@service.Id"
                               method="post"
                               class="d-inline"
-                              onsubmit="return confirm('¿Activar esta prestación?');">
+                              data-confirm-activation
+                              data-confirm-title="¿Activar esta prestación?"
+                              data-confirm-message="La prestación volverá a estar disponible en el sistema.">
 
                             @Html.AntiForgeryToken()
 

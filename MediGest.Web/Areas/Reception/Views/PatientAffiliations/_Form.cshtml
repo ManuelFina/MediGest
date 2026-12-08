@@ -75,10 +75,12 @@
 
             <div class="col-md-6">
                 <label asp-for="MemberType" class="form-label fw-semibold"></label>
-                <select asp-for="MemberType"
-                        asp-items="Html.GetEnumSelectList<PatientMemberType>()"
-                        class="form-select">
+                <select asp-for="MemberType" class="form-select">
                     <option value="">Seleccioná un tipo de beneficiario</option>
+                    <option value="Holder">Titular</option>
+                    <option value="Spouse">Cónyuge</option>
+                    <option value="Child">Hijo/a</option>
+                    <option value="Other">Otro</option>
                 </select>
                 <span asp-validation-for="MemberType" class="text-danger"></span>
             </div>
@@ -148,7 +150,6 @@
 
             const insuranceId = this.value;
 
-            // Reiniciamos el selector de planes.
             planSelect.innerHTML = '<option value="">Seleccioná un plan</option>';
 
             if (!insuranceId) {

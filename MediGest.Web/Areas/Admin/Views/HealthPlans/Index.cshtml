@@ -167,7 +167,13 @@
 
             <div class="table-responsive">
 
-                <table class="table users-table mb-0">
+                <table id="healthPlansTable"
+                       class="table users-table mb-0"
+                       data-datatable="true"
+                       data-datatable-search="false"
+                       data-datatable-ordering="true"
+                       data-datatable-page-length="10"
+                       data-datatable-actions-column="true">
 
                     <thead>
                         <tr>
@@ -212,29 +218,55 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            const searchInput = document.getElementById("healthPlanSearch");
-            const clearButton = document.getElementById("clearHealthPlanSearch");
-            const tableBody = document.getElementById("healthPlansTableBody");
-            const resultsCount = document.getElementById("healthPlanResultsCount");
+            const searchInput =
+                document.getElementById("healthPlanSearch");
 
-            const searchUrl = '@Url.Action("Search", "HealthPlans", new { area = "Admin" })';
+            const clearButton =
+                document.getElementById("clearHealthPlanSearch");
 
-            let debounceTimer;
-            let currentRequest = null;
+            const tableElement =
+                document.getElementById("healthPlansTable");
+
+            const resultsCount =
+                document.getElementById("healthPlanResultsCount");
+
+            const searchUrl =
+                '@Url.Action("Search", "HealthPlans", new { area = "Admin" })';
+
+            if (!searchInput || !clearButton || !tableElement || !resultsCount) {
+                return;
+            }
+
+            // Recuperar la instancia de DataTables inicializada globalmente.
+            if (!DataTable.isDataTable(tableElement)) {
+                console.error(
+                    "La tabla de planes médicos no fue inicializada."
+                );
+                return;
+            }
+
+            const dataTable = new DataTable(tableElement);
+
+            let debounceTimer = null;
+            let currentController = null;
 
             async function searchHealthPlans() {
 
                 const searchTerm = searchInput.value.trim();
 
-                if (currentRequest) {
-                    currentRequest.abort();
+                if (currentController) {
+                    currentController.abort();
                 }
 
-                currentRequest = new AbortController();
+                const controller = new AbortController();
+                currentController = controller;
 
                 try {
 
-                    const url = new URL(searchUrl, window.location.origin);
+                    const url = new URL(
+                        searchUrl,
+                        window.location.origin
+                    );
 
                     url.searchParams.set("searchTerm", searchTerm);
 
@@ -243,20 +275,47 @@
                         headers: {
                             "X-Requested-With": "XMLHttpRequest"
                         },
-                        signal: currentRequest.signal
+                        signal: controller.signal
                     });
 
                     if (!response.ok) {
-                        throw new Error("No se pudo realizar la búsqueda.");
+                        throw new Error(
+                            `Error HTTP: ${response.status}`
+                        );
                     }
 
                     const html = await response.text();
 
-                    tableBody.innerHTML = html;
+                    // Interpretar correctamente las filas HTML del partial.
+                    const parser = new DOMParser();
 
-                    const count = Number(
-                        response.headers.get("X-Results-Count") ?? 0
+                    const parsedDocument = parser.parseFromString(
+                        `<table><tbody>${html}</tbody></table>`,
+                        "text/html"
                     );
+
+                    const rows = Array.from(
+                        parsedDocument.querySelectorAll("tbody tr")
+                    );
+
+                    // El partial debe devolver filas con seis columnas.
+                    const validRows = rows.filter(row =>
+                        row.querySelectorAll("td").length === 6
+                    );
+
+                    // Actualizar DataTables.
+                    dataTable.clear();
+                    dataTable.rows.add(validRows);
+                    dataTable.draw();
+
+                    // Actualizar contador.
+                    const countHeader = response.headers.get(
+                        "X-Results-Count"
+                    );
+
+                    const count = countHeader !== null
+                        ? Number(countHeader)
+                        : validRows.length;
 
                     resultsCount.textContent =
                         `Mostrando ${count} plan${count === 1 ? "" : "es"}.`;
@@ -265,21 +324,35 @@
                     const browserUrl = new URL(window.location.href);
 
                     if (searchTerm) {
-                        browserUrl.searchParams.set("searchTerm", searchTerm);
+                        browserUrl.searchParams.set(
+                            "searchTerm",
+                            searchTerm
+                        );
                     } else {
                         browserUrl.searchParams.delete("searchTerm");
                     }
 
-                    window.history.replaceState({}, "", browserUrl);
+                    window.history.replaceState(
+                        {},
+                        "",
+                        browserUrl
+                    );
 
                 } catch (error) {
 
                     if (error.name !== "AbortError") {
-                        console.error(error);
-
-                        resultsCount.textContent =
-                            "Ocurrió un error al buscar planes médicos.";
+                        console.error(
+                            "Error buscando planes médicos:",
+                            error
+                        );
                     }
+
+                } finally {
+
+                    if (currentController === controller) {
+                        currentController = null;
+                    }
+
                 }
             }
 

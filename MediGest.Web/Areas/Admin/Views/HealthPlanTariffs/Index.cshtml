@@ -151,7 +151,15 @@
 
         <div class="content-card-body p-0">
             <div class="table-responsive">
-                <table class="table users-table align-middle mb-0">
+
+                <table id="tariffsTable"
+                       class="table users-table align-middle mb-0"
+                       data-datatable="true"
+                       data-datatable-search="false"
+                       data-datatable-ordering="true"
+                       data-datatable-page-length="25"
+                       data-datatable-actions-column="true">
+
                     <thead>
                         <tr>
                             <th>Cobertura / Plan</th>
@@ -169,7 +177,9 @@
                             "_HealthPlanTariffRows",
                             Model.Tariffs)
                     </tbody>
+
                 </table>
+
             </div>
         </div>
 
@@ -286,6 +296,7 @@
             // ELEMENTOS
             const searchInput = document.getElementById("tariffSearch");
             const clearButton = document.getElementById("clearTariffSearch");
+            const tableElement = document.getElementById("tariffsTable");
             const tableBody = document.getElementById("tariffsTableBody");
             const resultsCount = document.getElementById("tariffResultsCount");
 
@@ -294,6 +305,14 @@
             const pageInfo = document.getElementById("tariffPageInfo");
 
             const searchUrl = '@Url.Action("Search", "HealthPlanTariffs", new { area = "Admin" })';
+
+            // DATATABLES
+            if (!DataTable.isDataTable(tableElement)) {
+                console.error("La tabla de tarifas no fue inicializada.");
+                return;
+            }
+
+            const dataTable = new DataTable(tableElement);
 
             let debounceTimer;
             let abortController;
@@ -347,8 +366,28 @@
 
                     const html = await response.text();
 
-                    tableBody.innerHTML = html;
+                    // PROCESAR FILAS HTML
+                    const parser = new DOMParser();
 
+                    const parsedDocument = parser.parseFromString(
+                        `<table><tbody>${html}</tbody></table>`,
+                        "text/html"
+                    );
+
+                    const rows = Array.from(
+                        parsedDocument.querySelectorAll("tbody tr")
+                    );
+
+                    const validRows = rows.filter(row =>
+                        row.querySelectorAll("td").length === 7
+                    );
+
+                    // ACTUALIZAR DATATABLES
+                    dataTable.clear();
+                    dataTable.rows.add(validRows);
+                    dataTable.draw();
+
+                    // DATOS DE PAGINACIÓN DEL SERVIDOR
                     const count = Number(
                         response.headers.get("X-Results-Count") ?? 0
                     );
@@ -377,6 +416,7 @@
 
                     updatePagination(responsePage, totalPages);
 
+                    // ACTUALIZAR URL
                     const currentUrl = new URL(window.location.href);
 
                     if (searchTerm) {
@@ -402,6 +442,7 @@
 
             // BUSCADOR CON DEBOUNCE
             searchInput.addEventListener("input", function () {
+
                 clearTimeout(debounceTimer);
 
                 debounceTimer = setTimeout(function () {
@@ -411,6 +452,7 @@
 
             // LIMPIAR BÚSQUEDA
             clearButton.addEventListener("click", function () {
+
                 searchInput.value = "";
                 searchInput.focus();
 
@@ -420,12 +462,14 @@
 
             // PAGINACIÓN
             previousButton.addEventListener("click", function () {
+
                 if (!previousButton.disabled) {
                     searchTariffs(Number(previousButton.dataset.page));
                 }
             });
 
             nextButton.addEventListener("click", function () {
+
                 if (!nextButton.disabled) {
                     searchTariffs(Number(nextButton.dataset.page));
                 }
@@ -451,6 +495,7 @@
                 validToInput.min = startDate;
 
                 const today = new Date();
+
                 const localToday = new Date(
                     today.getTime() - today.getTimezoneOffset() * 60000
                 ).toISOString().split("T")[0];

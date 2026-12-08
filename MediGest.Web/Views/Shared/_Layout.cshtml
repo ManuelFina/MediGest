@@ -67,18 +67,22 @@
 
     <!-- Tipografía -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin="anonymous" />
 
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
           rel="stylesheet" />
 
-    <!-- Frameworks y estilos -->
+    <!-- Bootstrap -->
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
+    <!-- Bootstrap Icons -->
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
+    <!-- Estilos globales -->
     <link rel="stylesheet"
           href="~/css/site.css"
           asp-append-version="true" />
@@ -87,9 +91,20 @@
           href="~/MediGest.Web.styles.css"
           asp-append-version="true" />
 
-          <link rel="icon" type="image/png"
-      href="~/images/favicon.png"
-      asp-append-version="true" />
+    <!-- DataTables - Bootstrap 5 -->
+    <link rel="stylesheet"
+          href="https://cdn.datatables.net/v/bs5/dt-3.1.6/datatables.min.css" />
+
+    <!-- Estilos personalizados de DataTables -->
+    <link rel="stylesheet"
+          href="~/css/datatables-custom.css"
+          asp-append-version="true" />
+
+    <!-- Favicon -->
+    <link rel="icon"
+          type="image/png"
+          href="~/images/favicon.png"
+          asp-append-version="true" />
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -219,95 +234,92 @@
                 </a>
             }
 
-<!-- RECEPCIONISTA -->
-@if (isReceptionist)
-{
-    <div class="mg-menu-label">
-        Atención de pacientes
-    </div>
+            <!-- RECEPCIONISTA -->
+            @if (isReceptionist)
+            {
+                <div class="mg-menu-label">
+                    Atención de pacientes
+                </div>
 
-    <a asp-area="Reception"
-       asp-controller="Patients"
-       asp-action="Index"
-       class="mg-nav-link @(currentArea == "Reception" && currentController == "Patients" ? "active" : "")">
+                <a asp-area="Reception"
+                   asp-controller="Patients"
+                   asp-action="Index"
+                   class="mg-nav-link @(currentArea == "Reception" && currentController == "Patients" ? "active" : "")">
 
-        <i class="bi bi-person-lines-fill"></i>
-        <span>Pacientes</span>
-    </a>
+                    <i class="bi bi-person-lines-fill"></i>
+                    <span>Pacientes</span>
+                </a>
 
-    <div class="mg-menu-label">
-        Agenda
-    </div>
+                <div class="mg-menu-label">
+                    Agenda
+                </div>
 
-    <a asp-area="Reception"
-       asp-controller="Appointments"
-       asp-action="Index"
-       class="mg-nav-link @(currentArea == "Reception" && currentController == "Appointments" ? "active" : "")">
+                <a asp-area="Reception"
+                   asp-controller="Appointments"
+                   asp-action="Index"
+                   class="mg-nav-link @(currentArea == "Reception" && currentController == "Appointments" ? "active" : "")">
 
-        <i class="bi bi-calendar-check-fill"></i>
-        <span>Turnos</span>
-    </a>
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>Turnos</span>
+                </a>
 
-    <div class="mg-menu-label">
-        Administración
-    </div>
+                <div class="mg-menu-label">
+                    Administración
+                </div>
 
-    <a asp-area="Reception"
-       asp-controller="Invoices"
-       asp-action="Index"
-       class="mg-nav-link @(isInvoicesActive ? "active" : "")">
+                <a asp-area="Reception"
+                   asp-controller="Invoices"
+                   asp-action="Index"
+                   class="mg-nav-link @(isInvoicesActive ? "active" : "")">
 
-        <i class="bi bi-wallet2"></i>
-        <span>Cobros</span>
-    </a>
-}
+                    <i class="bi bi-wallet2"></i>
+                    <span>Cobros</span>
+                </a>
+            }
 
+            <!-- PROFESIONAL -->
+            @if (isDoctor)
+            {
+                <div class="mg-menu-label">
+                    Mi espacio
+                </div>
 
+                <a asp-area="Doctor"
+                   asp-controller="Appointments"
+                   asp-action="Index"
+                   class="mg-nav-link @(currentArea == "Doctor" && currentController == "Appointments" && currentAction == "Index" ? "active" : "")">
 
-<!-- PROFESIONAL -->
-@if (isDoctor)
-{
-    <div class="mg-menu-label">
-        Mi espacio
-    </div>
+                    <i class="bi bi-calendar-check-fill"></i>
+                    <span>Mi agenda</span>
+                </a>
 
-    <a asp-area="Doctor"
-       asp-controller="Appointments"
-       asp-action="Index"
-       class="mg-nav-link @(currentArea == "Doctor" && currentController == "Appointments" && currentAction == "Index" ? "active" : "")">
+                <a asp-area="Doctor"
+                   asp-controller="Appointments"
+                   asp-action="ClinicalRecords"
+                   class="mg-nav-link @(currentArea == "Doctor" && currentController == "Appointments" && (currentAction == "ClinicalRecords" || currentAction == "PatientHistory") ? "active" : "")">
 
-        <i class="bi bi-calendar-check-fill"></i>
-        <span>Mi agenda</span>
-    </a>
+                    <i class="bi bi-journal-medical"></i>
+                    <span>Historias clínicas</span>
+                </a>
 
-    <a asp-area="Doctor"
-       asp-controller="Appointments"
-       asp-action="ClinicalRecords"
-       class="mg-nav-link @(currentArea == "Doctor" && currentController == "Appointments" && (currentAction == "ClinicalRecords" || currentAction == "PatientHistory") ? "active" : "")">
+                <a asp-area="Doctor"
+                   asp-controller="ProfessionalSchedules"
+                   asp-action="Index"
+                   class="mg-nav-link @(currentArea == "Doctor" && currentController == "ProfessionalSchedules" ? "active" : "")">
 
-        <i class="bi bi-journal-medical"></i>
-        <span>Historias clínicas</span>
-    </a>
+                    <i class="bi bi-calendar-week-fill"></i>
+                    <span>Mis horarios</span>
+                </a>
 
-    <a asp-area="Doctor"
-       asp-controller="ProfessionalSchedules"
-       asp-action="Index"
-       class="mg-nav-link @(currentArea == "Doctor" && currentController == "ProfessionalSchedules" ? "active" : "")">
+                <a asp-area="Doctor"
+                   asp-controller="ScheduleExceptions"
+                   asp-action="Index"
+                   class="mg-nav-link @(currentArea == "Doctor" && currentController == "ScheduleExceptions" ? "active" : "")">
 
-        <i class="bi bi-calendar-week-fill"></i>
-        <span>Mis horarios</span>
-    </a>
-
-    <a asp-area="Doctor"
-       asp-controller="ScheduleExceptions"
-       asp-action="Index"
-       class="mg-nav-link @(currentArea == "Doctor" && currentController == "ScheduleExceptions" ? "active" : "")">
-
-        <i class="bi bi-calendar-x-fill"></i>
-        <span>Excepciones</span>
-    </a>
-}
-
+                    <i class="bi bi-calendar-x-fill"></i>
+                    <span>Excepciones</span>
+                </a>
+            }
 
         </nav>
 
@@ -327,17 +339,24 @@
 
             </div>
 
-            <form asp-area=""
-                  asp-controller="Account"
-                  asp-action="Logout"
-                  method="post">
 
-                <button type="submit" class="mg-nav-link mg-logout">
-                    <i class="bi bi-box-arrow-left"></i>
-                    <span>Cerrar sesión</span>
-                </button>
+<form id="logoutForm"
+      asp-area=""
+      asp-controller="Account"
+      asp-action="Logout"
+      method="post">
 
-            </form>
+    <button type="button"
+            id="logoutButton"
+            class="mg-nav-link mg-logout">
+
+        <i class="bi bi-box-arrow-left"></i>
+        <span>Cerrar sesión</span>
+
+    </button>
+
+</form>
+
 
         </div>
 
@@ -388,14 +407,56 @@ else
 
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
+<!-- DataTables - Bootstrap 5 -->
+<script src="https://cdn.datatables.net/v/bs5/dt-3.1.6/datatables.min.js"></script>
+
 <!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+<!-- Scripts globales -->
 <script src="~/js/site.js" asp-append-version="true"></script>
+
+<!-- Configuración global de DataTables -->
+<script src="~/js/datatables-config.js"
+        asp-append-version="true"></script>
 
 <!-- NOTIFICACIONES GLOBALES -->
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+
+        
+const logoutButton = document.getElementById("logoutButton");
+const logoutForm = document.getElementById("logoutForm");
+
+if (logoutButton && logoutForm) {
+
+    logoutButton.addEventListener("click", function () {
+
+        Swal.fire({
+            title: "¿Cerrar sesión?",
+            text: "¿Estás seguro de que deseas salir del sistema?",
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: "Sí, cerrar sesión",
+            cancelButtonText: "Cancelar",
+            reverseButtons: true,
+            focusCancel: true,
+            customClass: {
+                confirmButton: "btn btn-danger",
+                cancelButton: "btn btn-light"
+            },
+            buttonsStyling: false
+        }).then(function (result) {
+
+            if (result.isConfirmed) {
+                logoutForm.requestSubmit();
+            }
+
+        });
+
+    });
+
+}
 
         const successMessage = @Html.Raw(
             System.Text.Json.JsonSerializer.Serialize(TempData["Success"])

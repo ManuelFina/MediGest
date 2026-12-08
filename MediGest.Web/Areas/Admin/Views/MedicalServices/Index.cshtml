@@ -17,11 +17,13 @@
 
 <div class="container-fluid admin-page">
 
-    <!-- ENCABEZADO -->
+    <!-- Encabezado -->
     <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
         <div>
-            <h2 class="page-title">Prestaciones médicas</h2>
-            <p class="page-subtitle">
+            <h2 class="page-title mb-1">Prestaciones médicas</h2>
+
+            <p class="page-subtitle mb-0">
                 Administrá el catálogo de consultas, prácticas y procedimientos médicos.
             </p>
         </div>
@@ -33,86 +35,120 @@
             <i class="bi bi-plus-lg me-1"></i>
             Nueva prestación
         </a>
+
     </div>
 
-    <!-- MENSAJES -->
+    <!-- Mensajes -->
     @if (TempData["Success"] is not null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
+
             <i class="bi bi-check-circle-fill me-2"></i>
             @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Cerrar"></button>
+
         </div>
     }
 
     @if (TempData["Error"] is not null)
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
+
             <i class="bi bi-exclamation-triangle-fill me-2"></i>
             @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Cerrar"></button>
+
         </div>
     }
 
-    <!-- ESTADÍSTICAS -->
+    <!-- Estadísticas -->
     <div class="row g-3 mb-4">
 
         <div class="col-md-4">
-            <div class="stat-card">
+            <div class="stat-card h-100">
+
                 <div>
-                    <div class="stat-label">Total de prestaciones</div>
-                    <div class="stat-value">@Model.TotalMedicalServices</div>
+                    <p class="stat-label">Total de prestaciones</p>
+                    <h3 class="stat-value">@Model.TotalMedicalServices</h3>
                 </div>
+
                 <div class="stat-icon stat-icon-primary">
                     <i class="bi bi-clipboard2-pulse"></i>
                 </div>
+
             </div>
         </div>
 
         <div class="col-md-4">
-            <div class="stat-card">
+            <div class="stat-card h-100">
+
                 <div>
-                    <div class="stat-label">Prestaciones activas</div>
-                    <div class="stat-value">@Model.ActiveMedicalServices</div>
+                    <p class="stat-label">Prestaciones activas</p>
+                    <h3 class="stat-value text-success">
+                        @Model.ActiveMedicalServices
+                    </h3>
                 </div>
+
                 <div class="stat-icon stat-icon-success">
                     <i class="bi bi-check-circle"></i>
                 </div>
+
             </div>
         </div>
 
         <div class="col-md-4">
-            <div class="stat-card">
+            <div class="stat-card h-100">
+
                 <div>
-                    <div class="stat-label">Prestaciones inactivas</div>
-                    <div class="stat-value">@Model.InactiveMedicalServices</div>
+                    <p class="stat-label">Prestaciones inactivas</p>
+                    <h3 class="stat-value text-secondary">
+                        @Model.InactiveMedicalServices
+                    </h3>
                 </div>
+
                 <div class="stat-icon stat-icon-secondary">
                     <i class="bi bi-pause-circle"></i>
                 </div>
+
             </div>
         </div>
 
     </div>
 
-    <!-- LISTADO -->
+    <!-- Listado -->
     <div class="content-card">
 
         <div class="content-card-header">
+
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
                 <div>
-                    <h5 class="section-title mb-1">Listado de prestaciones</h5>
+                    <h5 class="section-title mb-1">
+                        Listado de prestaciones
+                    </h5>
+
                     <p class="section-description mb-0">
                         Consultas, prácticas y procedimientos registrados.
                     </p>
                 </div>
 
+                <!-- Buscador AJAX -->
                 <div class="specialty-search">
+
                     <input type="search"
                            id="medicalServiceSearch"
                            class="form-control"
-                           placeholder="Buscar prestación..."
-                           autocomplete="off" />
+                           placeholder="Buscar prestaciones..."
+                           autocomplete="off"
+                           aria-label="Buscar prestaciones" />
 
                     <button type="button"
                             id="clearMedicalServiceSearch"
@@ -120,13 +156,26 @@
                             title="Limpiar búsqueda">
                         <i class="bi bi-x-lg"></i>
                     </button>
+
                 </div>
+
             </div>
+
         </div>
 
+        <!-- Tabla -->
         <div class="content-card-body p-0">
+
             <div class="table-responsive">
-                <table class="table users-table align-middle mb-0">
+
+                <table id="medicalServicesTable"
+                       class="table users-table align-middle mb-0"
+                       data-datatable="true"
+                       data-datatable-search="false"
+                       data-datatable-ordering="true"
+                       data-datatable-page-length="10"
+                       data-datatable-actions-column="true">
+
                     <thead>
                         <tr>
                             <th>Código</th>
@@ -139,18 +188,26 @@
                     </thead>
 
                     <tbody id="medicalServicesTableBody">
+
                         @await Html.PartialAsync(
                             "_MedicalServiceRows",
                             Model.MedicalServices)
+
                     </tbody>
+
                 </table>
+
             </div>
+
         </div>
 
+        <!-- Contador -->
         <div class="content-card-footer">
+
             <small id="medicalServiceResultsCount">
                 Mostrando @Model.MedicalServices.Count() prestaciones.
             </small>
+
         </div>
 
     </div>
@@ -158,88 +215,174 @@
 </div>
 
 @section Scripts {
+
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            const searchInput = document.getElementById("medicalServiceSearch");
-            const clearButton = document.getElementById("clearMedicalServiceSearch");
-            const tableBody = document.getElementById("medicalServicesTableBody");
-            const resultsCount = document.getElementById("medicalServiceResultsCount");
+            const searchInput =
+                document.getElementById("medicalServiceSearch");
 
-            const searchUrl = '@Url.Action("Search", "MedicalServices", new { area = "Admin" })';
+            const clearButton =
+                document.getElementById("clearMedicalServiceSearch");
 
-            let debounceTimer;
-            let abortController;
+            const tableElement =
+                document.getElementById("medicalServicesTable");
+
+            const resultsCount =
+                document.getElementById("medicalServiceResultsCount");
+
+            const searchUrl =
+                '@Url.Action("Search", "MedicalServices", new { area = "Admin" })';
+
+            if (!searchInput || !clearButton || !tableElement || !resultsCount) {
+                return;
+            }
+
+            // Recuperar la instancia de DataTables inicializada globalmente.
+            if (!DataTable.isDataTable(tableElement)) {
+                console.error(
+                    "La tabla de prestaciones no fue inicializada."
+                );
+                return;
+            }
+
+            const dataTable = new DataTable(tableElement);
+
+            let debounceTimer = null;
+            let currentController = null;
 
             async function searchMedicalServices() {
 
                 const searchTerm = searchInput.value.trim();
 
-                if (abortController) {
-                    abortController.abort();
+                if (currentController) {
+                    currentController.abort();
                 }
 
-                abortController = new AbortController();
-
-                const url = new URL(searchUrl, window.location.origin);
-                url.searchParams.set("searchTerm", searchTerm);
+                const controller = new AbortController();
+                currentController = controller;
 
                 try {
+
+                    const url = new URL(
+                        searchUrl,
+                        window.location.origin
+                    );
+
+                    url.searchParams.set("searchTerm", searchTerm);
+
                     const response = await fetch(url, {
                         method: "GET",
                         headers: {
                             "X-Requested-With": "XMLHttpRequest"
                         },
-                        signal: abortController.signal
+                        signal: controller.signal
                     });
 
                     if (!response.ok) {
-                        throw new Error("No se pudo realizar la búsqueda.");
+                        throw new Error(
+                            `Error HTTP: ${response.status}`
+                        );
                     }
 
                     const html = await response.text();
 
-                    tableBody.innerHTML = html;
+                    // Interpretar correctamente las filas HTML del partial.
+                    const parser = new DOMParser();
 
-                    const count = response.headers.get("X-Results-Count") ?? "0";
+                    const parsedDocument = parser.parseFromString(
+                        `<table><tbody>${html}</tbody></table>`,
+                        "text/html"
+                    );
+
+                    const rows = Array.from(
+                        parsedDocument.querySelectorAll("tbody tr")
+                    );
+
+                    // El partial debe devolver filas con seis columnas.
+                    const validRows = rows.filter(row =>
+                        row.querySelectorAll("td").length === 6
+                    );
+
+                    // Actualizar DataTables.
+                    dataTable.clear();
+                    dataTable.rows.add(validRows);
+                    dataTable.draw();
+
+                    // Actualizar contador.
+                    const countHeader = response.headers.get(
+                        "X-Results-Count"
+                    );
+
+                    const count = countHeader !== null
+                        ? Number(countHeader)
+                        : validRows.length;
 
                     resultsCount.textContent =
-                        `Mostrando ${count} prestaciones.`;
+                        `Mostrando ${count} prestación${count === 1 ? "" : "es"}.`;
 
-                    const currentUrl = new URL(window.location.href);
+                    // Actualizar URL sin recargar la página.
+                    const browserUrl = new URL(window.location.href);
 
                     if (searchTerm) {
-                        currentUrl.searchParams.set("searchTerm", searchTerm);
+                        browserUrl.searchParams.set(
+                            "searchTerm",
+                            searchTerm
+                        );
                     } else {
-                        currentUrl.searchParams.delete("searchTerm");
+                        browserUrl.searchParams.delete("searchTerm");
                     }
 
-                    window.history.replaceState({}, "", currentUrl);
+                    window.history.replaceState(
+                        {},
+                        "",
+                        browserUrl
+                    );
 
                 } catch (error) {
+
                     if (error.name !== "AbortError") {
-                        console.error(error);
+                        console.error(
+                            "Error buscando prestaciones:",
+                            error
+                        );
                     }
+
+                } finally {
+
+                    if (currentController === controller) {
+                        currentController = null;
+                    }
+
                 }
             }
 
+            // Búsqueda automática con debounce.
             searchInput.addEventListener("input", function () {
+
                 clearTimeout(debounceTimer);
 
                 debounceTimer = setTimeout(
                     searchMedicalServices,
                     300
                 );
+
             });
 
+            // Limpiar búsqueda.
             clearButton.addEventListener("click", function () {
+
                 searchInput.value = "";
-                searchInput.focus();
 
                 clearTimeout(debounceTimer);
+
                 searchMedicalServices();
+
+                searchInput.focus();
+
             });
 
         });
     </script>
+
 }
