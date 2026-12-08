@@ -27,6 +27,7 @@ public class MedicalServiceFormViewModel
 
     [Range(0.01, 999999999999.99,
         ErrorMessage = "El valor particular debe ser mayor a cero.")]
+    [Display(Name = "Precio particular")]
     public decimal PrivatePrice { get; set; }
 
     public IEnumerable<SelectListItem> Specialties { get; set; }
