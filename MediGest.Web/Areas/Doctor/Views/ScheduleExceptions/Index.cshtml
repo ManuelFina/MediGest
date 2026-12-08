@@ -90,20 +90,17 @@
                                             <i class="bi bi-pencil"></i>
                                         </a>
 
-                                        <form asp-action="Delete"
-                                              asp-route-id="@exception.Id"
-                                              method="post"
-                                              class="d-inline"
-                                              onsubmit="return confirm('¿Estás seguro de eliminar esta excepción?');">
-
-                                            @Html.AntiForgeryToken()
-
-                                            <button type="submit"
-                                                    class="btn btn-sm btn-outline-danger"
-                                                    title="Eliminar">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Eliminar"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteExceptionModal"
+                                                data-id="@exception.Id"
+                                                data-reason="@exception.Reason"
+                                                data-start="@exception.StartDate.ToString("dd/MM/yyyy")"
+                                                data-end="@exception.EndDate.ToString("dd/MM/yyyy")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
                                     </td>
                                 </tr>
                             }
@@ -128,3 +125,104 @@
         </div>
     </div>
 </div>
+
+<!-- Modal de eliminación -->
+<div class="modal fade"
+     id="deleteExceptionModal"
+     tabindex="-1"
+     aria-labelledby="deleteExceptionModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteExceptionModalLabel">
+                    <i class="bi bi-exclamation-triangle text-danger me-2"></i>
+                    Eliminar excepción
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Cerrar">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <p class="mb-3">
+                    ¿Estás seguro de que querés eliminar esta excepción de agenda?
+                </p>
+
+                <div class="bg-light rounded p-3">
+                    <div class="mb-2">
+                        <small class="text-muted d-block">Motivo</small>
+                        <strong id="deleteExceptionReason">-</strong>
+                    </div>
+
+                    <div>
+                        <small class="text-muted d-block">Período</small>
+                        <strong id="deleteExceptionPeriod">-</strong>
+                    </div>
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+                    Esta acción no se puede deshacer.
+                </p>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <form asp-action="Delete"
+                      method="post"
+                      id="deleteExceptionForm">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" name="id" id="deleteExceptionId" />
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i>
+                        Eliminar excepción
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const deleteModal =
+                document.getElementById("deleteExceptionModal");
+
+            deleteModal.addEventListener("show.bs.modal", function (event) {
+
+                const button = event.relatedTarget;
+
+                const id = button.getAttribute("data-id");
+                const reason = button.getAttribute("data-reason");
+                const start = button.getAttribute("data-start");
+                const end = button.getAttribute("data-end");
+
+                document.getElementById("deleteExceptionId").value = id;
+
+                document.getElementById("deleteExceptionReason").textContent =
+                    reason;
+
+                document.getElementById("deleteExceptionPeriod").textContent =
+                    start + " - " + end;
+            });
+        });
+    </script>
+}

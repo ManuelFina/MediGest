@@ -142,22 +142,18 @@
                                                 <i class="bi bi-clock"></i>
                                             </a>
 
-                                            <form asp-action="Delete"
-                                                  asp-route-id="@schedule.Id"
-                                                  method="post"
-                                                  class="d-inline">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    title="Eliminar agenda"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deleteScheduleModal"
+                                                    data-id="@schedule.Id"
+                                                    data-name="@schedule.Name"
+                                                    data-start="@schedule.StartDate.ToString("dd/MM/yyyy")"
+                                                    data-end="@schedule.EndDate.ToString("dd/MM/yyyy")">
 
-                                                @Html.AntiForgeryToken()
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-danger"
-                                                        title="Eliminar agenda"
-                                                        onclick="return confirm('¿Estás seguro de eliminar esta agenda?');">
-
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-
-                                            </form>
+                                                <i class="bi bi-trash"></i>
+                                            </button>
 
                                         </div>
                                     </td>
@@ -174,3 +170,111 @@
     </div>
 
 </div>
+
+<!-- Modal de eliminación -->
+<div class="modal fade"
+     id="deleteScheduleModal"
+     tabindex="-1"
+     aria-labelledby="deleteScheduleModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteScheduleModalLabel">
+                    <i class="bi bi-exclamation-triangle text-danger me-2"></i>
+                    Eliminar agenda
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Cerrar">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <p class="mb-3">
+                    ¿Estás seguro de que querés eliminar esta agenda?
+                </p>
+
+                <div class="bg-light rounded p-3">
+
+                    <div class="mb-2">
+                        <small class="text-muted d-block">Nombre de la agenda</small>
+                        <strong id="deleteScheduleName">-</strong>
+                    </div>
+
+                    <div>
+                        <small class="text-muted d-block">Período</small>
+                        <strong id="deleteSchedulePeriod">-</strong>
+                    </div>
+
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+                    Esta acción no se puede deshacer.
+                </p>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <form asp-action="Delete"
+                      method="post"
+                      id="deleteScheduleForm">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="id"
+                           id="deleteScheduleId" />
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i>
+                        Eliminar agenda
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const deleteModal =
+                document.getElementById("deleteScheduleModal");
+
+            deleteModal.addEventListener("show.bs.modal", function (event) {
+
+                const button = event.relatedTarget;
+
+                const id = button.getAttribute("data-id");
+                const name = button.getAttribute("data-name");
+                const start = button.getAttribute("data-start");
+                const end = button.getAttribute("data-end");
+
+                document.getElementById("deleteScheduleId").value = id;
+
+                document.getElementById("deleteScheduleName").textContent =
+                    name;
+
+                document.getElementById("deleteSchedulePeriod").textContent =
+                    start + " - " + end;
+            });
+        });
+    </script>
+}
