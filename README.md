@@ -23,10 +23,6 @@ A continuación se muestran algunas de las principales funcionalidades de MediGe
 
 ![Gestión de usuarios](screenshots/administrador-usuarios.png)
 
-**Gestión de profesionales**
-
-![Gestión de profesionales](screenshots/administrador-profesionales.png)
-
 ### 🧑‍💻 Recepcionista
 
 **Gestión de pacientes**
