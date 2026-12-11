@@ -11,17 +11,19 @@ namespace MediGest.Web.Data.Migrations
         {
             migrationBuilder.Sql(
                 """
-                CREATE OR ALTER PROCEDURE sp_GetAppointmentsByDate
-                    @AppointmentDate DATE
-                AS
-                BEGIN
-                    SET NOCOUNT ON;
+                EXEC(N'
+                    CREATE OR ALTER PROCEDURE sp_GetAppointmentsByDate
+                        @AppointmentDate DATE
+                    AS
+                    BEGIN
+                        SET NOCOUNT ON;
 
-                    SELECT Id
-                    FROM Appointments
-                    WHERE AppointmentDate = @AppointmentDate
-                    ORDER BY StartTime;
-                END;
+                        SELECT Id
+                        FROM Appointments
+                        WHERE AppointmentDate = @AppointmentDate
+                        ORDER BY StartTime;
+                    END;
+                ');
                 """);
         }
 
